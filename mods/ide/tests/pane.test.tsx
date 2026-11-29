@@ -80,11 +80,12 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ])
     expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
 
-    // Keys: alt+j and alt+k walk the rows around the ends with no focus on
+    // Keys: alt+↓ and alt+↑ walk the rows around the ends with no focus on
     // the pane, alt+l opens the row under the cursor, alt+h leaves a folder.
     const cursor = async () =>
       (await ui.findAll({ type: 'Button' })).filter(found => found.text.startsWith('❯')).map(found => found.key)
     expect((await ui.find({ key: 'nav-down' }))?.props['action']).toBe('app:diffFileListDown')
+    expect((await ui.find({ key: 'nav-down' }))?.props['hotkey']).toBe('j')
     expect((await ui.find({ key: 'nav-focus' }))?.props['action']).toBe('diff:previousSource')
     expect((await ui.find({ key: 'refresh' }))?.props['action']).toBe('help:dismiss')
     expect(await cursor()).toEqual([])

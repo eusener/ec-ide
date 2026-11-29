@@ -13,8 +13,8 @@ const REFRESH_MS = 6000
 const MAX_ENTRIES = 300
 const MAX_DIFF_LINES = 400
 const MAX_PROMPT_DIFF = 14000
-// The four key legends on one row: "alt+j ↓  alt+k ↑  alt+l abre  alt+h volta".
-const KEYS_COLUMNS = 41
+// The four key legends on one row: "j: alt+↓  k: alt+↑  l: alt+l abre  alt+h volta".
+const KEYS_COLUMNS = 46
 
 // The neon palette. Raw colors: the terminal draws them as written.
 const CYAN = '#00f0ff'
@@ -697,11 +697,14 @@ export const register: Register = on => {
     }
 
     // Each borrows an engine action, as the tabs do: the person binds
-    // alt+j, alt+k, alt+l and alt+h to them in ~/.claude/keybindings.json.
-    const KEYS: readonly (readonly [string, string, string, string, () => unknown])[] = [
-      ['nav-down', 'j', '↓', 'app:diffFileListDown', () => move(1)],
-      ['nav-up', 'k', '↑', 'app:diffFileListUp', () => move(-1)],
-      ['nav-open', 'l', 'abre', 'diff:nextSource', open],
+    // alt+l and alt+h to them in ~/.claude/keybindings.json. alt+↓ and alt+↑
+    // are the engine's own chords for the two it borrows to walk the rows.
+    // With the pane focused, j, k and l press them as bare letters; h is the
+    // letter of the back buttons the tabs draw.
+    const KEYS: readonly (readonly [string, string, string, string, () => unknown, string?])[] = [
+      ['nav-down', '↓', '', 'app:diffFileListDown', () => move(1), 'j'],
+      ['nav-up', '↑', '', 'app:diffFileListUp', () => move(-1), 'k'],
+      ['nav-open', 'l', 'abre', 'diff:nextSource', open, 'l'],
       ['nav-back', 'h', 'volta', 'diff:back', back],
     ]
     // The legend is as many rows as it is told here, never as many as a wrap
@@ -715,10 +718,10 @@ export const register: Register = on => {
         </Text>
         {keyRows.map((row, index) => (
           <Box key={`keys-${index}`} flexDirection="row" columnGap={2} height={1} overflow="hidden">
-            {row.map(([key, letter, label, action, press]) => (
-              <Button key={key} plain action={action} onPress={press}>
+            {row.map(([key, letter, label, action, press, hotkey]) => (
+              <Button key={key} plain hotkey={hotkey} action={action} onPress={press}>
                 <Text color={CYAN}>alt+{letter}</Text>
-                <Text color={MUTED}> {label}</Text>
+                {label !== '' && <Text color={MUTED}> {label}</Text>}
               </Button>
             ))}
           </Box>
@@ -1120,7 +1123,7 @@ export const register: Register = on => {
                 {` ${ICON.commit} commit `}
               </Text>
             </Button>
-            <Button key="push" plain hotkey="p" action="theme:toggleSyntaxHighlighting" onPress={act('push', push)}>{sel('push')}
+            <Button key="push" plain hotkey="s" action="theme:toggleSyntaxHighlighting" onPress={act('push', push)}>{sel('push')}
               <Text color={CYAN} bold>
                 {ICON.push} push{state.ahead > 0 ? ` ↑${state.ahead}` : ''}
               </Text>

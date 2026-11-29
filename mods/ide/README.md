@@ -18,7 +18,7 @@ Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/ke
 | Tecla | Faz |
 | --- | --- |
 | `alt+1` a `alt+4` | troca de aba |
-| `alt+j` / `alt+k` | desce / sobe o cursor (`❯`) pelas linhas da aba, dando a volta nas pontas |
+| `alt+↓` / `alt+↑` | desce / sobe o cursor (`❯`) pelas linhas da aba, dando a volta nas pontas |
 | `alt+l` | aciona a linha do cursor: abre a pasta, o arquivo ou o diff, faz stage, commit, push |
 | `alt+h` | Arquivos: pasta acima. Diffs: volta para a lista |
 | `alt+0` | leva o foco do teclado para a coluna (com o prompt vazio); `esc` devolve |
@@ -27,12 +27,12 @@ Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/ke
 | `alt+n` | Trees: vai ao campo da nova worktree |
 | `alt+a` / `alt+u` | Git: stage de tudo / tira tudo do stage |
 | `alt+m` | Git: vai ao campo da mensagem |
-| `alt+g` / `alt+c` / `alt+p` | Git: gera a mensagem / commita / faz push |
+| `alt+g` / `alt+c` / `alt+s` | Git: gera a mensagem / commita / faz push |
 
-Cada `alt+letra` faz o mesmo que a letra mostrada na coluna (`r:`, `e:`, `a:`…), mas vale do prompt. Elas só agem com a aba certa aberta. Se o Claude Code já tiver um atalho padrão numa dessas teclas (como o `alt+p`), o binding do mod passa a valer no lugar dele.
+Cada `alt+letra` faz o mesmo que a letra mostrada na coluna (`r:`, `e:`, `a:`…), mas vale do prompt. Elas só agem com a aba certa aberta. Nenhuma delas ocupa um atalho padrão do Claude Code (`alt+j`, `alt+o`, `alt+p`, `alt+t`, `alt+w` seguem como são).
 
 Para funcionar do prompt, cada tecla usa uma ação do Claude Code que só tem efeito fora dele: em janelas como o diff nativo, a busca no histórico ou o seletor de tema (veja `keybindings.example.json`). Com uma dessas janelas aberta, a tecla volta a fazer o papel original.
 
-`alt+↓` e `alt+↑` também movem o cursor, sem binding nenhum. O `alt+j` é, por padrão, o atalho do Claude Code para abrir o terminal embutido: com este binding ele passa a mover o cursor.
+`alt+↓` e `alt+↑` (e `ctrl+↓` / `ctrl+↑`) movem o cursor sem binding nenhum: são os atalhos padrão das ações que a coluna usa.
 
-Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique, `alt+0` ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `p`.
+Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique, `alt+0` ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `j` / `k` (descer / subir o cursor), `l` (acionar a linha), `h` (voltar), `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `s`.

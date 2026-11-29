@@ -9,8 +9,6 @@
         "alt+2": "app:toggleDiffPreSession",
         "alt+3": "app:cycleDiffBase",
         "alt+4": "app:toggleReplTab",
-        "alt+j": "app:diffFileListDown",
-        "alt+k": "app:diffFileListUp",
         "alt+l": "diff:nextSource",
         "alt+h": "diff:back",
         "alt+0": "diff:previousSource",
@@ -22,7 +20,7 @@
         "alt+m": "theme:editCustom",
         "alt+g": "transcript:toggleShowAll",
         "alt+c": "historySearch:cycleScope",
-        "alt+p": "theme:toggleSyntaxHighlighting"
+        "alt+s": "theme:toggleSyntaxHighlighting"
       }
     }
   ]
