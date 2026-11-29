@@ -74,14 +74,28 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ])
     expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
 
-    // Keys: each letter is on its Button, a press of j or k with no ring to
-    // move is harmless, and the chord of the tab already shown asks for the
-    // keyboard.
-    for (const [key, hotkey] of [['refresh', 'r'], ['nav-down', 'j'], ['nav-up', 'k']] as const) {
-      expect((await ui.find({ key }))?.props['hotkey']).toBe(hotkey)
-    }
+    // Keys: alt+j and alt+k walk the rows around the ends with no focus on
+    // the pane, alt+l opens the row under the cursor, alt+h leaves a folder.
+    const cursor = async () =>
+      (await ui.findAll({ type: 'Button' })).filter(found => found.text.startsWith('❯')).map(found => found.key)
+    expect((await ui.find({ key: 'nav-down' }))?.props['action']).toBe('app:diffFileListDown')
+    expect(await cursor()).toEqual([])
+    await ui.press({ key: 'nav-down' })
+    expect(await cursor()).toEqual(['dir:src'])
+    await ui.press({ key: 'nav-down' })
     await ui.press({ key: 'nav-down' })
     await ui.press({ key: 'nav-up' })
+    expect(await cursor()).toEqual(['file:novo.md'])
+    ran.length = 0
+    await ui.press({ key: 'nav-open' })
+    expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
+    await ui.press({ key: 'nav-up' })
+    await ui.press({ key: 'nav-open' })
+    expect(await ui.find({ key: 'dir-up' })).toBeDefined()
+    await ui.press({ key: 'nav-back' })
+    expect(await ui.find({ key: 'dir-up' })).toBeUndefined()
+    expect(await cursor()).toEqual(['dir:src'])
+    // The chord of the tab already shown asks for the keyboard.
     opened.length = 0
     await ui.press({ key: 'tab-files' })
     expect(opened).toContainEqual(expect.objectContaining({ focus: true }))

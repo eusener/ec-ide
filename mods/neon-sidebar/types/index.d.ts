@@ -31,6 +31,8 @@ export type View = {
   busy: string
   /** The worktree whose removal waits for a second press; '' for none. */
   armed: string
+  /** The key of the row the keyboard cursor is on; '' for none. */
+  cursor: string
 }
 
 /** What the disk and git said at the last refresh. */

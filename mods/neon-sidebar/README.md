@@ -11,25 +11,15 @@ Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `
 
 ## Atalhos
 
-Do prompt, com os bindings de `keybindings.example.json` (nesta pasta) copiados para `~/.claude/keybindings.json`:
-
-- `alt+1` a `alt+4` trocam de aba; o atalho da aba que já está aberta passa o teclado para a coluna (só com o prompt vazio).
-- `ctrl+x tab` também passa o teclado para a coluna; `esc` devolve ao prompt.
-
-Com o teclado na coluna:
+Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/keybindings.json`. Eles valem do prompt, sem precisar dar o foco à coluna, e aparecem no rodapé dela e na linha de status:
 
 | Tecla | Faz |
 | --- | --- |
-| `1` a `4` | troca de aba |
-| `j` / `k` | desce / sobe pelas linhas da aba, dando a volta nas pontas |
-| `tab` / `shift+tab` | anda por todos os controles, campos de texto incluídos |
-| `enter` | aciona a linha em foco (abre a pasta, o arquivo, o diff; faz stage) |
-| `r` | atualiza |
-| `h` | Arquivos: pasta acima. Diffs: volta para a lista |
-| `e` | Diffs: abre o arquivo no Helix |
-| `n` | Trees: foca o campo da nova worktree |
-| `a` / `u` | Git: stage de tudo / de nada |
-| `m` | Git: foca a mensagem do commit |
-| `g` / `c` / `p` | Git: gerar mensagem / commit / push |
+| `alt+1` a `alt+4` | troca de aba |
+| `alt+j` / `alt+k` | desce / sobe o cursor (`❯`) pelas linhas da aba, dando a volta nas pontas |
+| `alt+l` | aciona a linha do cursor: abre a pasta, o arquivo ou o diff, faz stage, commit, push |
+| `alt+h` | Arquivos: pasta acima. Diffs: volta para a lista |
 
-Dentro de um campo de texto as letras são digitadas; `tab` sai dele.
+`alt+↓` e `alt+↑` também movem o cursor, sem binding nenhum. O `alt+j` é, por padrão, o atalho do Claude Code para abrir o terminal embutido: com este binding ele passa a mover o cursor.
+
+Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `p`.
