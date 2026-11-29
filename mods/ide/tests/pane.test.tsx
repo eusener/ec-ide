@@ -19,6 +19,8 @@ const STATUS = ['## main...origin/main [ahead 2]', ' M src/app.ts', 'A  novo.md'
 test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async ($, on) => {
   const ran: string[][] = []
   const opened: unknown[] = []
+  let status = STATUS
+  let isMerging = false
 
   // Nothing sits beneath the plugin: each hook here stands for the engine.
   on('command.register', () => ({ value: { command: 'sidebar' } }))
@@ -32,6 +34,9 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   on('session.cwd', () => ({ value: '/repo' }))
   on('env.get', () => ({ value: 'w1:p1' }))
   on('fs.read', () => ({ value: '{"name":"ide","version":"9.8.7"}' as never }))
+  on('fs.exists', (_, e) => ({
+    value: (isMerging && String((e as { path: string }).path).endsWith('MERGE_HEAD')) as never,
+  }))
   on('fs.list', () => ({
     value: [
       { name: '.git', kind: 'dir', size: 0 },
@@ -43,10 +48,14 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     const argv = [...(e as { argv: readonly string[] }).argv]
     ran.push(argv)
     const line = argv.join(' ')
-    const stdout = line.includes('rev-parse')
+    const stdout = line.includes('--git-path')
+      ? ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'].map(mark => `.git/${mark}`).join('\n')
+      : line.includes('rev-parse')
       ? '/repo\n'
+      : line.includes('for-each-ref')
+        ? 'main\nfeature/x\n'
       : line.includes('status')
-        ? STATUS
+        ? status
         : line.includes('worktree list')
           ? 'worktree /repo\nHEAD abc\nbranch refs/heads/main\n'
           : line.includes('pane split')
@@ -118,6 +127,29 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     expect(ran).toContainEqual(['git', 'add', '--', 'src/app.ts'])
     expect((await ui.find({ key: 'message-focus' }))?.props['hotkey']).toBe('m')
     await ui.press({ key: 'message-focus' })
+
+    // Merge: the other branches are offered, and the first press only arms.
+    expect(await ui.find({ key: 'merge:main' })).toBeUndefined()
+    ran.length = 0
+    await ui.press({ key: 'merge:feature/x' })
+    expect(ran.some(argv => argv[1] === 'merge')).toBe(false)
+    await ui.press({ key: 'merge:feature/x' })
+    expect(ran).toContainEqual(['git', 'merge', '--no-edit', 'feature/x'])
+
+    // A merge stopped on a conflict: the conflict has its own row and buttons,
+    // and the merge offers to continue or abort.
+    status = ['## main', 'UU conflito.ts', ''].join('\0')
+    isMerging = true
+    await ui.press({ key: 'refresh' })
+    expect((await ui.find({ key: 'op-continue' }))?.text).toContain('continuar')
+    expect(await ui.find({ key: 'tree:conflito.ts' })).toBeUndefined()
+    ran.length = 0
+    await ui.press({ key: 'c-theirs:conflito.ts' })
+    expect(ran).toContainEqual(['git', 'checkout', '--theirs', '--', 'conflito.ts'])
+    expect(ran).toContainEqual(['git', 'add', '--', 'conflito.ts'])
+    status = STATUS
+    isMerging = false
+    await ui.press({ key: 'refresh' })
 
     await ui.press({ key: 'tab-files' })
     await ui.unmount()

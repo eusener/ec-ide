@@ -7,6 +7,11 @@ O cabeçalho mostra o nome do mod e a versão do `plugin.json` (`claude-ide v0.1
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
 - Clicar num arquivo abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - A aba Git faz stage por arquivo, gera a mensagem de commit (Conventional Commits, pt-BR) a partir do diff em stage, commita e faz push.
+- Também na aba Git:
+  - `fetch` e `pull` (merge, sem rebase);
+  - merge de outro branch local na branch atual: os 8 branches mexidos mais recentemente, e cada um pede um segundo toque para confirmar;
+  - em merge, rebase, cherry-pick ou revert interrompido, uma faixa com `continuar` (usa a mensagem do próprio git, sem abrir editor) e `abortar` (também pede confirmação);
+  - cada arquivo em conflito ganha uma linha própria com `helix` (abre para resolver à mão), `nosso`, `deles` e `resolvido`. O `resolvido` recusa enquanto houver marcadores `<<<<<<<` ou `>>>>>>>` no arquivo. Num rebase, o git inverte os lados: "nosso" é o branch de destino e "deles" é o commit sendo reaplicado.
 - A aba Trees lista, cria e remove worktrees.
 
 Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `herdr`.
@@ -35,4 +40,4 @@ Para funcionar do prompt, cada tecla usa uma ação do Claude Code que só tem e
 
 `alt+↓` e `alt+↑` (e `ctrl+↓` / `ctrl+↑`) movem o cursor sem binding nenhum: são os atalhos padrão das ações que a coluna usa.
 
-Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique, `alt+0` ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `j` / `k` (descer / subir o cursor), `l` (acionar a linha), `h` (voltar), `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `s`.
+Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique, `alt+0` ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `j` / `k` (descer / subir o cursor), `l` (acionar a linha), `h` (voltar), `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `s`, `f` (fetch), `p` (pull), `o` (continuar) e `x` (abortar). Merge e as ações de conflito não têm letra: use o cursor (`j`/`k` e `l`, ou `alt+↓`/`alt+↑` e `alt+l`).

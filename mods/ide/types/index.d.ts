@@ -35,6 +35,9 @@ export type View = {
   cursor: string
 }
 
+/** An operation git stopped in the middle of, for the person to finish. */
+export type Operation = '' | 'merge' | 'rebase' | 'cherry-pick' | 'revert'
+
 /** What the disk and git said at the last refresh. */
 export type Repo = {
   root: string
@@ -47,6 +50,9 @@ export type Repo = {
   worktrees: Worktree[]
   entries: Entry[]
   diff: string
+  /** Local branches other than the current one, most recent first. */
+  branches: string[]
+  operation: Operation
 }
 
 declare module 'claude-code' {

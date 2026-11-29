@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
-import type { Change, Entry, Repo, Tab, View, Worktree } from '../types'
+import type { Change, Entry, Operation, Repo, Tab, View, Worktree } from '../types'
 import { makeColors } from './make-colors.js'
 
 type Engine = EngineInterface
@@ -11,6 +11,8 @@ const PANE = 'ide'
 const TITLE = 'claude-ide'
 const REFRESH_MS = 6000
 const MAX_ENTRIES = 300
+// The branches the git tab offers to merge, the most recently touched first.
+const MAX_BRANCHES = 8
 const MAX_DIFF_LINES = 400
 const MAX_PROMPT_DIFF = 14000
 // The four key legends on one row: "j: alt+↓  k: alt+↑  l: alt+l abre  alt+h volta".
@@ -51,6 +53,12 @@ const ICON = {
   home: '',
   warn: '',
   spin: '',
+  merge: '\ue727',
+  branch: '\ue725',
+  pull: '\uf019',
+  fetch: '\uf0ed',
+  play: '\uf04b',
+  stop: '\uf00d',
 } as const
 
 const FILE_ICONS: Record<string, readonly [string, string]> = {
@@ -109,6 +117,8 @@ const EMPTY_REPO: Repo = {
   worktrees: [],
   entries: [],
   diff: '',
+  branches: [],
+  operation: '',
 }
 
 // Change a tag when its value's fields change: a reload keeps what was stored.
@@ -116,7 +126,7 @@ const view = atom({ plugin: 'ide', key: 'view' } as const, EMPTY_VIEW, {
   shape: 'view-2',
 })
 const repo = atom({ plugin: 'ide', key: 'repo' } as const, EMPTY_REPO, {
-  shape: 'repo-1',
+  shape: 'repo-2',
 })
 
 // What the person is typing in the message field. Kept out of `$.state` so a
@@ -150,6 +160,9 @@ const firstLine = (text: string): string => text.trim().split('\n')[0] ?? ''
 
 const isStaged = (change: Change): boolean => change.x !== ' ' && change.x !== '?'
 const isUnstaged = (change: Change): boolean => change.y !== ' '
+// The pairs `git status` gives a path both sides changed and git could not join.
+const CONFLICT_PAIRS = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
+const isConflict = (change: Change): boolean => CONFLICT_PAIRS.has(change.x + change.y)
 
 type Ran = { exitCode: number; stdout: string; stderr: string }
 
@@ -226,6 +239,34 @@ const parseWorktrees = (stdout: string, root: string): Worktree[] =>
       return { path, branch, isCurrent: path === root, isMain: index === 0 }
     })
 
+// What git leaves in its folder while each operation waits for the person.
+const OPERATION_MARKS: readonly (readonly [string, Exclude<Operation, ''>])[] = [
+  ['MERGE_HEAD', 'merge'],
+  ['rebase-merge', 'rebase'],
+  ['rebase-apply', 'rebase'],
+  ['CHERRY_PICK_HEAD', 'cherry-pick'],
+  ['REVERT_HEAD', 'revert'],
+]
+
+const readOperation = async ($: Engine, root: string): Promise<Operation> => {
+  const ran = await git($, root, ['rev-parse', ...OPERATION_MARKS.flatMap(([mark]) => ['--git-path', mark])])
+  const paths = ran.exitCode === 0 ? ran.stdout.split('\n').filter(Boolean) : []
+
+  for (const [index, [, operation]] of OPERATION_MARKS.entries()) {
+    const path = paths[index]
+
+    const isThere =
+      path !== undefined &&
+      (await $.fs.exists(path.startsWith('/') ? path : join(root, path)).catch(() => false))
+
+    if (isThere) {
+      return operation
+    }
+  }
+
+  return ''
+}
+
 const readDiff = async ($: Engine, root: string, change: Change | undefined, path: string) => {
   if (path === '') {
     return ''
@@ -273,12 +314,19 @@ const refresh = async ($: Engine): Promise<void> => {
     const fresh: Repo = { ...EMPTY_REPO, root, isRepo }
 
     if (isRepo) {
-      const [status, numstat, trees] = await Promise.all([
+      const [status, numstat, trees, heads, operation] = await Promise.all([
         git($, root, ['status', '--porcelain=v1', '-b', '-z', '-uall']),
         git($, root, ['diff', '--numstat', 'HEAD']),
         git($, root, ['worktree', 'list', '--porcelain']),
+        git($, root, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads']),
+        readOperation($, root),
       ])
       Object.assign(fresh, parseStatus(status.stdout))
+      fresh.operation = operation
+      fresh.branches = heads.stdout
+        .split('\n')
+        .filter(name => name !== '' && name !== fresh.branch)
+        .slice(0, MAX_BRANCHES)
       const counts = new Map<string, readonly [number, number]>()
 
       for (const line of numstat.stdout.split('\n')) {
@@ -967,8 +1015,12 @@ export const register: Register = on => {
       if (!state.isRepo) {
         return noRepo
       }
-      const staged = state.changes.filter(isStaged)
-      const unstaged = state.changes.filter(isUnstaged)
+      // A conflicted path is neither staged nor pending: adding it marks it
+      // resolved, so it gets its own list and its own buttons.
+      const conflicts = state.changes.filter(isConflict)
+      const staged = state.changes.filter(change => !isConflict(change) && isStaged(change))
+      const unstaged = state.changes.filter(change => !isConflict(change) && isUnstaged(change))
+      const operation = state.operation
 
       const stage = (path: string) =>
         busy($, 'stage…', async () => {
@@ -1039,6 +1091,238 @@ export const register: Register = on => {
           }
         })
 
+      const fetch = () =>
+        busy($, 'fetch…', async () => {
+          if (!fail($, 'fetch', await git($, state.root, ['fetch', '--all', '--prune'], 120000))) {
+            $.ui.toast(`${ICON.fetch} fetch feito`)
+          }
+        })
+
+      // A merge that stops on a conflict is not a failure to tell: the tab
+      // shows the conflicts and the way out.
+      const toldConflicts = async (what: string, ran: Ran): Promise<boolean> => {
+        if (ran.exitCode === 0) {
+          return false
+        }
+        if ((await readOperation($, state.root)) !== '') {
+          $.ui.toast(`${ICON.warn} ${what} parou em conflitos: resolva na aba Git`)
+
+          return true
+        }
+        fail($, what, ran)
+
+        return true
+      }
+
+      const pull = () =>
+        busy($, 'pull…', async () => {
+          if (!state.hasUpstream) {
+            $.ui.toast(`${ICON.warn} ${state.branch} não tem upstream: faça push primeiro`)
+
+            return
+          }
+          const pulled = await git($, state.root, ['pull', '--no-rebase', '--no-edit'], 120000)
+
+          if (!(await toldConflicts('pull', pulled))) {
+            $.ui.toast(`${ICON.pull} pull de ${state.branch} feito`)
+          }
+        })
+
+      // The first press arms, the second merges: a merge rewrites the branch.
+      const merge = (branch: string) => async () => {
+        if (chosen.armed !== `merge:${branch}`) {
+          await patch($, { armed: `merge:${branch}` })
+
+          return
+        }
+        await busy($, `merge de ${branch}…`, async () => {
+          await patch($, { armed: '' })
+          const merged = await git($, state.root, ['merge', '--no-edit', branch], 120000)
+
+          if (!(await toldConflicts('merge', merged))) {
+            $.ui.toast(`${ICON.merge} ${branch} entrou em ${state.branch}`)
+          }
+        })
+      }
+
+      // Continue takes git's own message: an editor would hang the pane.
+      const proceed = () =>
+        busy($, `continuando ${operation}…`, async () => {
+          if (conflicts.length > 0) {
+            $.ui.toast(`${ICON.warn} ainda há ${conflicts.length} conflito(s)`)
+
+            return
+          }
+          const ran = await git(
+            $,
+            state.root,
+            operation === 'merge'
+              ? ['commit', '--no-edit']
+              : ['-c', 'core.editor=true', operation, '--continue'],
+            120000,
+          )
+
+          if (!(await toldConflicts(operation, ran))) {
+            $.ui.toast(`${ICON.check} ${operation} concluído`)
+          }
+        })
+
+      const abort = async () => {
+        if (chosen.armed !== 'abort') {
+          await patch($, { armed: 'abort' })
+
+          return
+        }
+        await busy($, `abortando ${operation}…`, async () => {
+          await patch($, { armed: '' })
+
+          if (!fail($, `${operation} --abort`, await git($, state.root, [operation, '--abort'], 60000))) {
+            $.ui.toast(`${ICON.stop} ${operation} abortado`)
+          }
+        })
+      }
+
+      // Keeps one side whole. A side that deleted the file keeps the deletion.
+      const keep = (change: Change, side: 'ours' | 'theirs') =>
+        busy($, side === 'ours' ? 'mantendo o nosso…' : 'mantendo o deles…', async () => {
+          const isDeleted = side === 'ours' ? change.x === 'D' : change.y === 'D'
+          const ran = isDeleted
+            ? await git($, state.root, ['rm', '--quiet', '--', change.path])
+            : await git($, state.root, ['checkout', `--${side}`, '--', change.path])
+
+          if (!fail($, 'git checkout', ran) && !isDeleted) {
+            fail($, 'git add', await git($, state.root, ['add', '--', change.path]))
+          }
+        })
+
+      // Marks it resolved only once no conflict marker is left in it.
+      const resolved = (change: Change) =>
+        busy($, 'marcando resolvido…', async () => {
+          const file = join(state.root, change.path)
+          let text = ''
+
+          try {
+            text = (await $.fs.exists(file)) ? await $.fs.read(file) : ''
+          } catch {
+            text = ''
+          }
+          if (/^(<{7}|>{7})( |$)/m.test(text)) {
+            $.ui.toast(`${ICON.warn} ${basename(change.path)} ainda tem marcadores de conflito`)
+
+            return
+          }
+          fail($, 'git add', await git($, state.root, ['add', '-A', '--', change.path]))
+        })
+
+      const conflictRow = (change: Change) => (
+        <Box key={`conflict:${change.path}`} flexDirection="column">
+          <Text color={RED} bold wrap="truncate-start">
+            {ICON.warn} {change.x}{change.y} {change.path}
+          </Text>
+          <Box flexDirection="row" columnGap={2} flexWrap="wrap" marginLeft={2}>
+            <Button
+              key={`c-edit:${change.path}`}
+              plain
+              onPress={act(`c-edit:${change.path}`, () => openHelix($, state.root, change.path))}
+            >{sel(`c-edit:${change.path}`)}
+              <Text color={PINK}>{ICON.edit} helix</Text>
+            </Button>
+            <Button
+              key={`c-ours:${change.path}`}
+              plain
+              onPress={act(`c-ours:${change.path}`, () => keep(change, 'ours'))}
+            >{sel(`c-ours:${change.path}`)}
+              <Text color={CYAN}>nosso</Text>
+            </Button>
+            <Button
+              key={`c-theirs:${change.path}`}
+              plain
+              onPress={act(`c-theirs:${change.path}`, () => keep(change, 'theirs'))}
+            >{sel(`c-theirs:${change.path}`)}
+              <Text color={PURPLE}>deles</Text>
+            </Button>
+            <Button
+              key={`c-done:${change.path}`}
+              plain
+              onPress={act(`c-done:${change.path}`, () => resolved(change))}
+            >{sel(`c-done:${change.path}`)}
+              <Text color={GREEN}>{ICON.check} resolvido</Text>
+            </Button>
+          </Box>
+        </Box>
+      )
+
+      const operationBox =
+        operation === '' ? null : (
+          <Box flexDirection="column" marginBottom={1}>
+            <Text color={ORANGE} bold>
+              {ICON.merge} {operation} em andamento
+              {conflicts.length > 0 ? ` · ${conflicts.length} conflito(s)` : ' · sem conflitos'}
+            </Text>
+            {conflicts.map(conflictRow)}
+            <Box flexDirection="row" columnGap={2} flexWrap="wrap">
+              <Button key="op-continue" plain hotkey="o" onPress={act('op-continue', proceed)}>{sel('op-continue')}
+                <Text color={conflicts.length > 0 ? MUTED : GREEN} bold>
+                  {ICON.play} continuar
+                </Text>
+              </Button>
+              <Button key="op-abort" plain hotkey="x" onPress={act('op-abort', abort)}>{sel('op-abort')}
+                <Text color={RED} bold={chosen.armed === 'abort'}>
+                  {ICON.stop} {chosen.armed === 'abort' ? 'abortar? confirmar' : 'abortar'}
+                </Text>
+              </Button>
+            </Box>
+          </Box>
+        )
+
+      // Conflicts outside an operation (a stash pop, an apply) still get rows.
+      const looseConflicts =
+        operation === '' && conflicts.length > 0 ? (
+          <Box flexDirection="column" marginBottom={1}>
+            <Text color={RED} bold>
+              {ICON.warn} Conflitos ({conflicts.length})
+            </Text>
+            {conflicts.map(conflictRow)}
+          </Box>
+        ) : null
+
+      const syncBox = (
+        <Box flexDirection="column" marginTop={1}>
+          <Text color={CYAN} bold>
+            {ICON.branch} Sincronizar e merge
+          </Text>
+          <Box flexDirection="row" columnGap={2} flexWrap="wrap">
+            <Button key="fetch" plain hotkey="f" onPress={act('fetch', fetch)}>{sel('fetch')}
+              <Text color={CYAN}>{ICON.fetch} fetch</Text>
+            </Button>
+            <Button key="pull" plain hotkey="p" onPress={act('pull', pull)}>{sel('pull')}
+              <Text color={CYAN}>
+                {ICON.pull} pull{state.behind > 0 ? ` ↓${state.behind}` : ''}
+              </Text>
+            </Button>
+          </Box>
+          {operation === '' && state.branches.length > 0 && (
+            <Box flexDirection="column">
+              <Text color={MUTED} wrap="truncate-end">
+                merge em {state.branch}:
+              </Text>
+              {state.branches.map(branch => (
+                <Button
+                  key={`merge:${branch}`}
+                  plain
+                  onPress={act(`merge:${branch}`, merge(branch))}
+                >{sel(`merge:${branch}`)}
+                  <Text color={chosen.armed === `merge:${branch}` ? ORANGE : PURPLE} bold={chosen.armed === `merge:${branch}`}>
+                    {ICON.merge} {branch}
+                    {chosen.armed === `merge:${branch}` ? ' · confirmar?' : ''}
+                  </Text>
+                </Button>
+              ))}
+            </Box>
+          )}
+        </Box>
+      )
+
       const row = (change: Change, isIndex: boolean) => (
         <Button
           key={`${isIndex ? 'staged' : 'tree'}:${change.path}`}
@@ -1055,6 +1339,8 @@ export const register: Register = on => {
 
       return (
         <Box flexDirection="column">
+          {operationBox}
+          {looseConflicts}
           <Text color={GREEN} bold>
             {ICON.check} Em stage ({staged.length})
           </Text>
@@ -1129,6 +1415,7 @@ export const register: Register = on => {
               </Text>
             </Button>
           </Box>
+          {syncBox}
         </Box>
       )
     }
