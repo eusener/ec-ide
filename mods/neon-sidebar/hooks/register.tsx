@@ -121,6 +121,10 @@ const repo = atom({ plugin: 'neon-sidebar', key: 'repo' } as const, EMPTY_REPO, 
 // stored message.
 let draft: string | undefined
 let isRefreshing = false
+// The keys of the rows j and k walk, in the order last drawn, and the one the
+// focus ring is on. Module state: a reload starts the walk from the top.
+let rows: readonly string[] = []
+let ring = ''
 
 const basename = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
 const dirname = (path: string): string => path.split('/').slice(0, -1).join('/')
@@ -439,8 +443,37 @@ const NEON = makeColors({
 })
 const LOOK: ThemeSetArgs = { colors: NEON.theme }
 
-const openPane = ($: Engine) =>
-  $.ui.open({ id: PANE, title: TITLE, columns: 46, backgroundColor: 'transparent' })
+const openPane = ($: Engine, isFocusAsked = false) =>
+  $.ui.open({
+    id: PANE,
+    title: TITLE,
+    columns: 46,
+    backgroundColor: 'transparent',
+    ...(isFocusAsked ? { focus: true as const } : {}),
+  })
+
+/** Asks for the ring on one element; a refusal or a surface without one is a no. */
+const focusOn = async ($: Engine, key: string): Promise<boolean> => {
+  try {
+    return (await $.ui.focus({ requestId: PANE, key })).deny === undefined
+  } catch {
+    return false
+  }
+}
+
+/** Moves the focus ring one row down or up the tab's list, around its ends. */
+const step = async ($: Engine, by: 1 | -1): Promise<void> => {
+  if (rows.length === 0) {
+    return
+  }
+  const at = rows.indexOf(ring)
+  const to = at === -1 ? (by === 1 ? 0 : rows.length - 1) : (at + by + rows.length) % rows.length
+  const key = rows[to] ?? ''
+
+  if (await focusOn($, key)) {
+    ring = key
+  }
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -480,6 +513,17 @@ export const register: Register = on => {
     void refresh($)
 
     return { text: 'Coluna lateral aberta.' }
+  })
+
+  // Where the ring is, whoever moved it: Tab, a click, or j and k below.
+  on('ui.focus', { requestId: PANE }, async ($, e, next) => {
+    const moved = await next(e)
+
+    if (moved.deny === undefined) {
+      ring = e.element ?? ''
+    }
+
+    return moved
   })
 
   // The terminal's share of the global neon: one bright row under the
@@ -533,6 +577,7 @@ export const register: Register = on => {
     // A mod has no key of its own from the prompt: each tab borrows an engine
     // action the person binds to alt+1..4 in ~/.claude/keybindings.json. The
     // engine keeps the action while its own handler (the diff panel) is up.
+    // The chord of the tab already shown asks for the keyboard instead.
     const TABS: readonly (readonly [Tab, string, string, string, string])[] = [
       ['files', ICON.files, 'Arquivos', '1', 'app:toggleDiffNoiseFilter'],
       ['diff', ICON.diff, 'Diffs', '2', 'app:toggleDiffPreSession'],
@@ -546,7 +591,7 @@ export const register: Register = on => {
           <Text color={PINK} bold wrap="truncate-end">
             {ICON.logo} {basename(state.root) || 'neon'}
           </Text>
-          <Button key="refresh" plain onPress={() => refresh($)}>
+          <Button key="refresh" plain hotkey="r" onPress={() => refresh($)}>
             <Text color={CYAN}>{ICON.refresh}</Text>
           </Button>
         </Box>
@@ -565,6 +610,9 @@ export const register: Register = on => {
               hotkey={hotkey}
               action={action}
               onPress={async () => {
+                if (chosen.tab === tab && !e.props.isFocused) {
+                  await openPane($, true)
+                }
                 await patch($, { tab, armed: '' })
                 await refresh($)
               }}
@@ -580,6 +628,17 @@ export const register: Register = on => {
               )}
             </Button>
           ))}
+        </Box>
+        <Box flexDirection="row" columnGap={2}>
+          <Button key="nav-down" plain hotkey="j" onPress={() => step($, 1)}>
+            <Text color={MUTED}>↓</Text>
+          </Button>
+          <Button key="nav-up" plain hotkey="k" onPress={() => step($, -1)}>
+            <Text color={MUTED}>↑</Text>
+          </Button>
+          <Text color={MUTED} wrap="truncate-end">
+            {e.props.isFocused ? 'enter abre · esc sai' : 'ctrl+x tab: foco'}
+          </Text>
         </Box>
         <Text color={PINK} wrap="clip">
           {'━'.repeat(width)}
@@ -609,6 +668,7 @@ export const register: Register = on => {
           <Button
             key="dir-up"
             plain
+            hotkey="h"
             onPress={async () => {
               await patch($, { dir: dirname(chosen.dir) })
               await refresh($)
@@ -672,6 +732,7 @@ export const register: Register = on => {
               <Button
                 key="diff-back"
                 plain
+                hotkey="h"
                 onPress={async () => {
                   await patch($, { diffPath: '' })
                   await refresh($)
@@ -682,6 +743,7 @@ export const register: Register = on => {
               <Button
                 key="diff-edit"
                 plain
+                hotkey="e"
                 onPress={() => openHelix($, state.root, chosen.diffPath)}
               >
                 <Text color={PINK}>{ICON.edit} abrir no helix</Text>
@@ -803,7 +865,9 @@ export const register: Register = on => {
               </Text>
             </Box>
           ))}
-          <Text color={PINK}>{ICON.plus} nova worktree</Text>
+          <Button key="tree-focus" plain hotkey="n" onPress={() => void focusOn($, 'tree-new')}>
+            <Text color={PINK}>{ICON.plus} nova worktree</Text>
+          </Button>
           <Input
             key="tree-new"
             placeholder="nome do branch"
@@ -945,6 +1009,9 @@ export const register: Register = on => {
             >
               <Text color={ORANGE}>{ICON.minus} nada</Text>
             </Button>
+            <Button key="message-focus" plain hotkey="m" onPress={() => void focusOn($, 'message')}>
+              <Text color={PINK}>{ICON.edit} mensagem</Text>
+            </Button>
           </Box>
           <Text color={PINK} wrap="clip">
             {'─'.repeat(width)}
@@ -982,6 +1049,38 @@ export const register: Register = on => {
         </Box>
       )
     }
+
+    // What j and k walk: the tab's rows and buttons, never a text field, where
+    // a letter is typed (n and m reach those).
+    rows =
+      chosen.tab === 'files'
+        ? [
+            ...(chosen.dir === '' ? [] : ['dir-up']),
+            ...state.entries.map(entry => `${entry.isDir ? 'dir' : 'file'}:${entry.name}`),
+          ]
+        : !state.isRepo
+          ? []
+          : chosen.tab === 'diff'
+            ? chosen.diffPath === ''
+              ? state.changes.map(change => `diff:${change.path}`)
+              : ['diff-back', 'diff-edit']
+            : chosen.tab === 'trees'
+              ? [
+                  ...state.worktrees
+                    .filter(tree => !tree.isMain && !tree.isCurrent)
+                    .map(tree => `rm:${tree.path}`),
+                  'tree-focus',
+                ]
+              : [
+                  ...state.changes.filter(isStaged).map(change => `staged:${change.path}`),
+                  ...state.changes.filter(isUnstaged).map(change => `tree:${change.path}`),
+                  'stage-all',
+                  'unstage-all',
+                  'message-focus',
+                  'generate',
+                  'commit',
+                  'push',
+                ]
 
     const body =
       chosen.tab === 'files'

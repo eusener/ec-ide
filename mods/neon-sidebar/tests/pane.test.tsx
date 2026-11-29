@@ -18,10 +18,15 @@ const STATUS = ['## main...origin/main [ahead 2]', ' M src/app.ts', 'A  novo.md'
 
 test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async ($, on) => {
   const ran: string[][] = []
+  const opened: unknown[] = []
 
   // Nothing sits beneath the plugin: each hook here stands for the engine.
   on('command.register', () => ({ value: { command: 'sidebar' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', (_, e) => {
+    opened.push(e)
+
+    return { value: { isPlaced: true } }
+  })
   on('theme.set', () => ({ value: { isDrawn: false, reason: 'no-surface' } as never }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: '/repo' }))
@@ -69,6 +74,18 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ])
     expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
 
+    // Keys: each letter is on its Button, a press of j or k with no ring to
+    // move is harmless, and the chord of the tab already shown asks for the
+    // keyboard.
+    for (const [key, hotkey] of [['refresh', 'r'], ['nav-down', 'j'], ['nav-up', 'k']] as const) {
+      expect((await ui.find({ key }))?.props['hotkey']).toBe(hotkey)
+    }
+    await ui.press({ key: 'nav-down' })
+    await ui.press({ key: 'nav-up' })
+    opened.length = 0
+    await ui.press({ key: 'tab-files' })
+    expect(opened).toContainEqual(expect.objectContaining({ focus: true }))
+
     // Git: the staged file and the two pending ones, and a press stages one.
     await ui.press({ key: 'tab-git' })
     expect(await ui.find({ key: 'staged:novo.md' })).toBeDefined()
@@ -76,6 +93,8 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ran.length = 0
     await ui.press({ key: 'tree:src/app.ts' })
     expect(ran).toContainEqual(['git', 'add', '--', 'src/app.ts'])
+    expect((await ui.find({ key: 'message-focus' }))?.props['hotkey']).toBe('m')
+    await ui.press({ key: 'message-focus' })
 
     await ui.press({ key: 'tab-files' })
     await ui.unmount()
