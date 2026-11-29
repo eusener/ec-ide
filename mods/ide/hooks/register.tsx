@@ -1149,7 +1149,6 @@ export const register: Register = on => {
           width={width}
           height={footerRows}
           flexDirection="column"
-          backgroundColor={INK}
         >
           {legend}
         </Box>
