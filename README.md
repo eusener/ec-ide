@@ -22,15 +22,27 @@ O repositório é privado: a máquina precisa de uma credencial git para o githu
 
 ## Mods
 
-### neon-sidebar
+- [neon-sidebar](mods/neon-sidebar/README.md): coluna lateral neon com arquivos, diffs, worktrees e git.
 
-Coluna lateral neon com quatro abas: arquivos, diffs, worktrees e git.
+## Atualizar
 
-- `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
-- Clicar num arquivo abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
-- A aba Git faz stage por arquivo, gera a mensagem de commit (Conventional Commits, pt-BR) a partir do diff em stage, commita e faz push.
-- A aba Trees lista, cria e remove worktrees.
+Fluxo completo, na máquina onde o mod é editado (os arquivos ficam em `mods/<mod>/`):
 
-Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `herdr`.
+1. Edite o mod. Para ver ao vivo enquanto edita, abra uma sessão com `claude --plugin-dir mods/<mod>`.
+2. Publique:
 
-Atalhos `alt+1` a `alt+4` para trocar de aba: copie os bindings de `mods/neon-sidebar/keybindings.example.json` para `~/.claude/keybindings.json`.
+   ```
+   scripts/release.sh                       # patch do único mod
+   scripts/release.sh neon-sidebar minor -m "feat(neon-sidebar): nova aba"
+   ```
+
+   O script valida, roda os testes, sobe a versão em `plugin.json`, commita, cria a tag `<mod>-v<versão>`, faz o push e atualiza a cópia instalada nesta máquina.
+
+Nas outras máquinas, para trazer a última versão:
+
+```
+claude plugin marketplace update claude-mods
+claude plugin update neon-sidebar@claude-mods
+```
+
+ou, com o repositório clonado, `scripts/update.sh` (atualiza todos os mods daqui que estiverem instalados). Em ambos os casos, reinicie o Claude Code ou rode `/reload-plugins`.
