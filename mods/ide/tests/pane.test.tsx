@@ -85,6 +85,8 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     const cursor = async () =>
       (await ui.findAll({ type: 'Button' })).filter(found => found.text.startsWith('❯')).map(found => found.key)
     expect((await ui.find({ key: 'nav-down' }))?.props['action']).toBe('app:diffFileListDown')
+    expect((await ui.find({ key: 'nav-focus' }))?.props['action']).toBe('diff:previousSource')
+    expect((await ui.find({ key: 'refresh' }))?.props['action']).toBe('help:dismiss')
     expect(await cursor()).toEqual([])
     await ui.press({ key: 'nav-down' })
     expect(await cursor()).toEqual(['dir:src'])

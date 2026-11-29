@@ -477,6 +477,12 @@ const focusOn = async ($: Engine, key: string): Promise<boolean> => {
   }
 }
 
+/** From the prompt (an alt chord), the field's ring needs the pane's keys first. */
+const focusField = async ($: Engine, key: string): Promise<boolean> => {
+  await openPane($, true)
+  return focusOn($, key)
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -586,7 +592,7 @@ export const register: Register = on => {
             </Text>
             {version !== '' && <Text color={MUTED}> v{version}</Text>}
           </Box>
-          <Button key="refresh" plain hotkey="r" onPress={() => refresh($)}>
+          <Button key="refresh" plain hotkey="r" action="help:dismiss" onPress={() => refresh($)}>
             <Text color={CYAN}>{ICON.refresh}</Text>
           </Button>
         </Box>
@@ -717,9 +723,16 @@ export const register: Register = on => {
             ))}
           </Box>
         ))}
-        <Text color={MUTED} wrap="truncate-end">
-          alt+1-4 abas · ctrl+x tab foco
-        </Text>
+        <Box flexDirection="row" height={1} overflow="hidden">
+          <Text color={MUTED} wrap="truncate-end">
+            alt+1-4 abas · alt+letra ·{' '}
+          </Text>
+          {/* alt+0 borrows diff:previousSource and asks the pane for the keys. */}
+          <Button key="nav-focus" plain action="diff:previousSource" onPress={() => void openPane($, true)}>
+            <Text color={CYAN}>alt+0</Text>
+            <Text color={MUTED}> foco</Text>
+          </Button>
+        </Box>
       </Box>
     )
 
@@ -810,6 +823,7 @@ export const register: Register = on => {
                 key="diff-edit"
                 plain
                 hotkey="e"
+                action="diff:nextFile"
                 onPress={act('diff-edit', () => openHelix($, state.root, chosen.diffPath))}
               >{sel('diff-edit')}
                 <Text color={PINK}>{ICON.edit} abrir no helix</Text>
@@ -931,7 +945,7 @@ export const register: Register = on => {
               </Text>
             </Box>
           ))}
-          <Button key="tree-focus" plain hotkey="n" onPress={() => void focusOn($, 'tree-new')}>
+          <Button key="tree-focus" plain hotkey="n" action="diff:previousFile" onPress={() => void focusField($, 'tree-new')}>
             <Text color={PINK}>{ICON.plus} nova worktree</Text>
           </Button>
           <Input
@@ -1055,6 +1069,7 @@ export const register: Register = on => {
               key="stage-all"
               plain
               hotkey="a"
+              action="historySearch:next"
               onPress={act('stage-all', () =>
                 busy($, 'stage…', async () => {
                   fail($, 'git add', await git($, state.root, ['add', '-A']))
@@ -1066,6 +1081,7 @@ export const register: Register = on => {
               key="unstage-all"
               plain
               hotkey="u"
+              action="diff:dismiss"
               onPress={act('unstage-all', () =>
                 busy($, 'unstage…', async () => {
                   fail($, 'git restore', await git($, state.root, ['restore', '--staged', '--', '.']))
@@ -1073,7 +1089,7 @@ export const register: Register = on => {
             >{sel('unstage-all')}
               <Text color={ORANGE}>{ICON.minus} nada</Text>
             </Button>
-            <Button key="message-focus" plain hotkey="m" onPress={() => void focusOn($, 'message')}>
+            <Button key="message-focus" plain hotkey="m" action="theme:editCustom" onPress={() => void focusField($, 'message')}>
               <Text color={PINK}>{ICON.edit} mensagem</Text>
             </Button>
           </Box>
@@ -1094,17 +1110,17 @@ export const register: Register = on => {
             }}
           />
           <Box flexDirection="row" columnGap={2} flexWrap="wrap">
-            <Button key="generate" plain hotkey="g" onPress={act('generate', generate)}>{sel('generate')}
+            <Button key="generate" plain hotkey="g" action="transcript:toggleShowAll" onPress={act('generate', generate)}>{sel('generate')}
               <Text color={PURPLE} bold>
                 {ICON.magic} gerar
               </Text>
             </Button>
-            <Button key="commit" plain hotkey="c" onPress={act('commit', () => commit())}>{sel('commit')}
+            <Button key="commit" plain hotkey="c" action="historySearch:cycleScope" onPress={act('commit', () => commit())}>{sel('commit')}
               <Text color={INK} backgroundColor={GREEN} bold>
                 {` ${ICON.commit} commit `}
               </Text>
             </Button>
-            <Button key="push" plain hotkey="p" onPress={act('push', push)}>{sel('push')}
+            <Button key="push" plain hotkey="p" action="theme:toggleSyntaxHighlighting" onPress={act('push', push)}>{sel('push')}
               <Text color={CYAN} bold>
                 {ICON.push} push{state.ahead > 0 ? ` ↑${state.ahead}` : ''}
               </Text>

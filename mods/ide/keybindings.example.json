@@ -12,7 +12,17 @@
         "alt+j": "app:diffFileListDown",
         "alt+k": "app:diffFileListUp",
         "alt+l": "diff:nextSource",
-        "alt+h": "diff:back"
+        "alt+h": "diff:back",
+        "alt+0": "diff:previousSource",
+        "alt+r": "help:dismiss",
+        "alt+e": "diff:nextFile",
+        "alt+n": "diff:previousFile",
+        "alt+a": "historySearch:next",
+        "alt+u": "diff:dismiss",
+        "alt+m": "theme:editCustom",
+        "alt+g": "transcript:toggleShowAll",
+        "alt+c": "historySearch:cycleScope",
+        "alt+p": "theme:toggleSyntaxHighlighting"
       }
     }
   ]
