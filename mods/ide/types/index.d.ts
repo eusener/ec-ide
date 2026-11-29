@@ -51,6 +51,6 @@ export type Repo = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'neon-sidebar': { view: Shaped<View>; repo: Shaped<Repo> }
+    'ide': { view: Shaped<View>; repo: Shaped<Repo> }
   }
 }

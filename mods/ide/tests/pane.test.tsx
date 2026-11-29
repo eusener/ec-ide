@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
 const PANE = {
-  plugin: 'neon-sidebar',
+  plugin: 'ide',
   component: 'Pane',
-  requestId: 'neon-sidebar',
+  requestId: 'ide',
   props: {
-    title: 'Neon',
+    title: 'claude-ide',
     isFocused: false,
     bodyColumns: 44,
     placement: 'dock',
@@ -31,6 +31,7 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: '/repo' }))
   on('env.get', () => ({ value: 'w1:p1' }))
+  on('fs.read', () => ({ value: '{"name":"ide","version":"9.8.7"}' as never }))
   on('fs.list', () => ({
     value: [
       { name: '.git', kind: 'dir', size: 0 },
@@ -61,6 +62,11 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     await ui.press({ key: 'refresh' })
+
+    // The header names the mod and the version its manifest states, and the
+    // legend of the keys is drawn in the column.
+    expect((await ui.find({ key: 'brand' }))?.text).toContain('claude-ide v9.8.7')
+    expect((await ui.find({ key: 'nav-back' }))?.text).toContain('alt+h volta')
 
     // Files: .git is hidden, and a press on a file opens Helix.
     expect(await ui.find({ key: 'dir:.git' })).toBeUndefined()

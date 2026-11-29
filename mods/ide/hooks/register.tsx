@@ -6,13 +6,15 @@ import { makeColors } from './make-colors.js'
 
 type Engine = EngineInterface
 
-const PLUGIN = 'neon-sidebar'
-const PANE = 'neon-sidebar'
-const TITLE = 'Neon'
+const PLUGIN = 'ide'
+const PANE = 'ide'
+const TITLE = 'claude-ide'
 const REFRESH_MS = 6000
 const MAX_ENTRIES = 300
 const MAX_DIFF_LINES = 400
 const MAX_PROMPT_DIFF = 14000
+// The four key legends on one row: "alt+j ↓  alt+k ↑  alt+l abre  alt+h volta".
+const KEYS_COLUMNS = 41
 
 // The neon palette. Raw colors: the terminal draws them as written.
 const CYAN = '#00f0ff'
@@ -110,10 +112,10 @@ const EMPTY_REPO: Repo = {
 }
 
 // Change a tag when its value's fields change: a reload keeps what was stored.
-const view = atom({ plugin: 'neon-sidebar', key: 'view' } as const, EMPTY_VIEW, {
+const view = atom({ plugin: 'ide', key: 'view' } as const, EMPTY_VIEW, {
   shape: 'view-2',
 })
-const repo = atom({ plugin: 'neon-sidebar', key: 'repo' } as const, EMPTY_REPO, {
+const repo = atom({ plugin: 'ide', key: 'repo' } as const, EMPTY_REPO, {
   shape: 'repo-1',
 })
 
@@ -122,6 +124,23 @@ const repo = atom({ plugin: 'neon-sidebar', key: 'repo' } as const, EMPTY_REPO, 
 // stored message.
 let draft: string | undefined
 let isRefreshing = false
+// The manifest's version, read once per load: a release rewrites the manifest
+// and reloads the module, so the header never shows a stale one.
+let versionRead: Promise<string> | undefined
+
+const readVersion = ($: Engine): Promise<string> =>
+  (versionRead ??= (async () => {
+    try {
+      const manifest: unknown = JSON.parse(
+        await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`),
+      )
+      const stated = (manifest as { version?: unknown }).version
+
+      return typeof stated === 'string' ? stated : ''
+    } catch {
+      return ''
+    }
+  })())
 
 const basename = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
 const dirname = (path: string): string => path.split('/').slice(0, -1).join('/')
@@ -529,7 +548,6 @@ export const register: Register = on => {
           )}
           {state.ahead > 0 && <Text color={CYAN}>↑{state.ahead}</Text>}
           {state.behind > 0 && <Text color={ORANGE}>↓{state.behind}</Text>}
-          <Text color={MUTED}>alt+1-4 abas · alt+j/k anda · alt+l abre · alt+h volta</Text>
         </Box>
       </Box>
     )
@@ -539,6 +557,7 @@ export const register: Register = on => {
     const { Box, Text, Button, Input, Code } = $.ui.resolve(e)
     const chosen = await read($, view)
     const state = await read($, repo)
+    const version = await readVersion($)
     const width = Math.max(20, e.props.bodyColumns)
     const byPath = new Map(state.changes.map(change => [change.path, change]))
 
@@ -561,20 +580,22 @@ export const register: Register = on => {
     const header = (
       <Box flexDirection="column">
         <Box flexDirection="row" justifyContent="space-between">
-          <Text color={PINK} bold wrap="truncate-end">
-            {ICON.logo} {basename(state.root) || 'neon'}
-          </Text>
+          <Box key="brand" flexDirection="row">
+            <Text color={PINK} bold>
+              {ICON.logo} {TITLE}
+            </Text>
+            {version !== '' && <Text color={MUTED}> v{version}</Text>}
+          </Box>
           <Button key="refresh" plain hotkey="r" onPress={() => refresh($)}>
             <Text color={CYAN}>{ICON.refresh}</Text>
           </Button>
         </Box>
-        {state.isRepo && (
-          <Text color={PURPLE} wrap="truncate-end">
-            {ICON.git} {state.branch}
-            {state.ahead > 0 ? `  ↑${state.ahead}` : ''}
-            {state.behind > 0 ? `  ↓${state.behind}` : ''}
-          </Text>
-        )}
+        <Text color={PURPLE} wrap="truncate-end">
+          {ICON.folder} {basename(state.root)}
+          {state.isRepo ? `  ${ICON.git} ${state.branch}` : ''}
+          {state.ahead > 0 ? `  ↑${state.ahead}` : ''}
+          {state.behind > 0 ? `  ↓${state.behind}` : ''}
+        </Text>
         <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
           {TABS.map(([tab, icon, label, hotkey, action]) => (
             <Button
@@ -677,21 +698,27 @@ export const register: Register = on => {
       ['nav-open', 'l', 'abre', 'diff:nextSource', open],
       ['nav-back', 'h', 'volta', 'diff:back', back],
     ]
-    const footer = (
-      <Box flexDirection="column" marginTop={1}>
+    // The legend is as many rows as it is told here, never as many as a wrap
+    // makes it: the dock pins it by that count.
+    const keyRows = width >= KEYS_COLUMNS ? [KEYS] : [KEYS.slice(0, 2), KEYS.slice(2)]
+    const footerRows = keyRows.length + 2
+    const legend = (
+      <Box flexDirection="column">
         <Text color={PINK} wrap="clip">
           {'─'.repeat(width)}
         </Text>
-        <Box flexDirection="row" flexWrap="wrap" columnGap={2}>
-          {KEYS.map(([key, letter, label, action, press]) => (
-            <Button key={key} plain action={action} onPress={press}>
-              <Text color={CYAN}>alt+{letter}</Text>
-              <Text color={MUTED}> {label}</Text>
-            </Button>
-          ))}
-        </Box>
+        {keyRows.map((row, index) => (
+          <Box key={`keys-${index}`} flexDirection="row" columnGap={2} height={1} overflow="hidden">
+            {row.map(([key, letter, label, action, press]) => (
+              <Button key={key} plain action={action} onPress={press}>
+                <Text color={CYAN}>alt+{letter}</Text>
+                <Text color={MUTED}> {label}</Text>
+              </Button>
+            ))}
+          </Box>
+        ))}
         <Text color={MUTED} wrap="truncate-end">
-          alt+1-4 abas · ctrl+x tab foco na coluna
+          alt+1-4 abas · ctrl+x tab foco
         </Text>
       </Box>
     )
@@ -1096,19 +1123,36 @@ export const register: Register = on => {
             ? treesTab()
             : gitTab()
 
-    return (
-      // As tall as the pane's room, so the footer sits on its last rows; a
-      // longer tab pushes it down and it scrolls with the rest.
-      <Box
-        flexDirection="column"
-        justifyContent="space-between"
-        minHeight={Math.max(0, e.props.scroll.bodyRows)}
-      >
+    // Inline the frame fits the tree: the legend closes it, in the flow.
+    if (e.props.placement === 'inline') {
+      return (
         <Box flexDirection="column">
           {header}
           {body}
+          {legend}
         </Box>
-        {footer}
+      )
+    }
+    const { offset, bodyRows } = e.props.scroll
+
+    return (
+      // Docked, the legend is pinned to the last rows of the pane's window: out
+      // of the flow, placed where the window ends, so the tab scrolls beneath
+      // it. The padding keeps the tab's last rows clear of it.
+      <Box flexDirection="column" minHeight={Math.max(0, bodyRows)} paddingBottom={footerRows}>
+        {header}
+        {body}
+        <Box
+          position="absolute"
+          top={Math.max(0, offset + bodyRows - footerRows)}
+          left={0}
+          width={width}
+          height={footerRows}
+          flexDirection="column"
+          backgroundColor={INK}
+        >
+          {legend}
+        </Box>
       </Box>
     )
   })

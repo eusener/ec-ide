@@ -1,6 +1,8 @@
-# neon-sidebar
+# claude-ide
 
 Coluna lateral neon com quatro abas: arquivos, diffs, worktrees e git.
+
+O cabeçalho mostra o nome do mod e a versão do `plugin.json` (`claude-ide v0.1.1`). O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
 - Clicar num arquivo abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
@@ -11,7 +13,7 @@ Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `
 
 ## Atalhos
 
-Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/keybindings.json`. Eles valem do prompt, sem precisar dar o foco à coluna, e aparecem no rodapé dela e na linha de status:
+Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/keybindings.json`. Eles valem do prompt, sem precisar dar o foco à coluna, e aparecem na legenda fixa no rodapé da coluna:
 
 | Tecla | Faz |
 | --- | --- |
