@@ -1,0 +1,54 @@
+export type Tab = 'files' | 'diff' | 'trees' | 'git'
+
+/** One changed path, as `git status` tells it: `x` the index, `y` the tree. */
+export type Change = {
+  path: string
+  x: string
+  y: string
+  added: number
+  removed: number
+}
+
+export type Worktree = {
+  path: string
+  branch: string
+  isCurrent: boolean
+  isMain: boolean
+}
+
+export type Entry = { name: string; isDir: boolean }
+
+/** What the person chose in the pane. */
+export type View = {
+  tab: Tab
+  /** The folder the files tab shows, relative to the root; '' is the root. */
+  dir: string
+  /** The file whose diff is open; '' shows the list. */
+  diffPath: string
+  /** The commit message as last generated or submitted. */
+  message: string
+  /** What is running now, as a line to show; '' when idle. */
+  busy: string
+  /** The worktree whose removal waits for a second press; '' for none. */
+  armed: string
+}
+
+/** What the disk and git said at the last refresh. */
+export type Repo = {
+  root: string
+  isRepo: boolean
+  branch: string
+  hasUpstream: boolean
+  ahead: number
+  behind: number
+  changes: Change[]
+  worktrees: Worktree[]
+  entries: Entry[]
+  diff: string
+}
+
+declare module 'claude-code' {
+  interface PluginState {
+    'neon-sidebar': { view: Shaped<View>; repo: Shaped<Repo> }
+  }
+}

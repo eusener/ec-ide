@@ -1,0 +1,15 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "$docs": "https://code.claude.com/docs/en/keybindings",
+  "bindings": [
+    {
+      "context": "Global",
+      "bindings": {
+        "alt+1": "app:toggleDiffNoiseFilter",
+        "alt+2": "app:toggleDiffPreSession",
+        "alt+3": "app:cycleDiffBase",
+        "alt+4": "app:toggleReplTab"
+      }
+    }
+  ]
+}

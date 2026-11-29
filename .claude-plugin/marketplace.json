@@ -1,0 +1,5 @@
+{
+  "name": "claude-mods",
+  "owner": { "name": "eusener" },
+  "plugins": [{ "name": "neon-sidebar", "source": "./mods/neon-sidebar" }]
+}
