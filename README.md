@@ -22,7 +22,7 @@ O repositório é privado: a máquina precisa de uma credencial git para o githu
 
 ## Mods
 
-- [claude-ide](mods/ide/README.md): coluna lateral neon com arquivos, diffs, worktrees e git.
+- [claude-ide](mods/ide/README.md): coluna lateral com arquivos, diffs, worktrees e git.
 
 ## Atualizar
 

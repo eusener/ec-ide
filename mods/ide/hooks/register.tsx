@@ -1,8 +1,24 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
-import type { Change, Entry, Operation, Repo, Tab, View, Worktree } from '../types'
-import { makeColors } from './make-colors.js'
+import type {
+  Change,
+  Entry,
+  Operation,
+  Palette,
+  PaletteName,
+  Repo,
+  Tab,
+  View,
+  Worktree,
+} from '../types'
+import {
+  NEON_PALETTE,
+  NEON_THEME,
+  currentGeneration,
+  loadTheme,
+  lookOf,
+} from './omarchy-theme.js'
 
 type Engine = EngineInterface
 
@@ -18,16 +34,27 @@ const MAX_PROMPT_DIFF = 14000
 // The four key legends on one row: "j: alt+↓  k: alt+↑  l: alt+l abre  alt+h volta".
 const KEYS_COLUMNS = 46
 
-// The neon palette. Raw colors: the terminal draws them as written.
-const CYAN = '#00f0ff'
-const PINK = '#ff2bd6'
-const GREEN = '#39ff14'
-const YELLOW = '#ffe600'
-const ORANGE = '#ff9e3d'
-const PURPLE = '#b388ff'
-const RED = '#ff3864'
-const MUTED = '#7a80a8'
-const INK = '#0b0b16'
+// The palette, the Omarchy theme's colors (neon without one). Raw colors: the
+// terminal draws them as written. Each drawing seats them from the `theme` atom.
+let CYAN = NEON_PALETTE.cyan
+let PINK = NEON_PALETTE.pink
+let GREEN = NEON_PALETTE.green
+let YELLOW = NEON_PALETTE.yellow
+let ORANGE = NEON_PALETTE.orange
+let PURPLE = NEON_PALETTE.purple
+let RED = NEON_PALETTE.red
+let MUTED = NEON_PALETTE.muted
+let INK = NEON_PALETTE.ink
+
+const usePalette = (palette: Palette): Palette => {
+  ;({ cyan: CYAN, pink: PINK, green: GREEN, yellow: YELLOW, orange: ORANGE } = palette)
+  ;({ purple: PURPLE, red: RED, muted: MUTED, ink: INK } = palette)
+  return palette
+}
+
+/** Seats the palette of the theme in use; a change of it redraws the reader. */
+const seatPalette = async ($: Engine): Promise<Palette> =>
+  usePalette((await read($, theme)).palette)
 
 // Nerd Font glyphs, written as escapes so no editor mangles them.
 const ICON = {
@@ -61,39 +88,39 @@ const ICON = {
   stop: '\uf00d',
 } as const
 
-const FILE_ICONS: Record<string, readonly [string, string]> = {
-  php: ['', PURPLE],
-  js: ['', YELLOW],
-  mjs: ['', YELLOW],
-  cjs: ['', YELLOW],
-  jsx: ['', CYAN],
-  ts: ['', CYAN],
-  tsx: ['', CYAN],
-  vue: ['', GREEN],
-  json: ['', YELLOW],
-  md: ['', CYAN],
-  css: ['', CYAN],
-  scss: ['', PINK],
-  html: ['', ORANGE],
-  py: ['', YELLOW],
-  rs: ['', ORANGE],
-  go: ['', CYAN],
-  rb: ['', RED],
-  sh: ['', GREEN],
-  bash: ['', GREEN],
-  zsh: ['', GREEN],
-  toml: ['', MUTED],
-  yaml: ['', MUTED],
-  yml: ['', MUTED],
-  lock: ['', MUTED],
-  env: ['', YELLOW],
-  sql: ['', PINK],
-  png: ['', PURPLE],
-  jpg: ['', PURPLE],
-  jpeg: ['', PURPLE],
-  svg: ['', PURPLE],
-  gif: ['', PURPLE],
-  webp: ['', PURPLE],
+const FILE_ICONS: Record<string, readonly [string, PaletteName]> = {
+  php: ['', 'purple'],
+  js: ['', 'yellow'],
+  mjs: ['', 'yellow'],
+  cjs: ['', 'yellow'],
+  jsx: ['', 'cyan'],
+  ts: ['', 'cyan'],
+  tsx: ['', 'cyan'],
+  vue: ['', 'green'],
+  json: ['', 'yellow'],
+  md: ['', 'cyan'],
+  css: ['', 'cyan'],
+  scss: ['', 'pink'],
+  html: ['', 'orange'],
+  py: ['', 'yellow'],
+  rs: ['', 'orange'],
+  go: ['', 'cyan'],
+  rb: ['', 'red'],
+  sh: ['', 'green'],
+  bash: ['', 'green'],
+  zsh: ['', 'green'],
+  toml: ['', 'muted'],
+  yaml: ['', 'muted'],
+  yml: ['', 'muted'],
+  lock: ['', 'muted'],
+  env: ['', 'yellow'],
+  sql: ['', 'pink'],
+  png: ['', 'purple'],
+  jpg: ['', 'purple'],
+  jpeg: ['', 'purple'],
+  svg: ['', 'purple'],
+  gif: ['', 'purple'],
+  webp: ['', 'purple'],
 }
 
 const EMPTY_VIEW: View = {
@@ -128,6 +155,32 @@ const view = atom({ plugin: 'ide', key: 'view' } as const, EMPTY_VIEW, {
 const repo = atom({ plugin: 'ide', key: 'repo' } as const, EMPTY_REPO, {
   shape: 'repo-2',
 })
+const theme = atom({ plugin: 'ide', key: 'theme' } as const, NEON_THEME, {
+  shape: 'theme-1',
+})
+
+// How often the Omarchy theme is looked at: one tiny file, so a switch shows fast.
+const THEME_MS = 2000
+
+/**
+ * Follows the Omarchy theme: on a new generation, reads its colors, repaints
+ * the desktop look and redraws what reads the palette. `isForced` repaints
+ * even when the generation is the one stored (a new session's first look).
+ */
+const followTheme = async ($: Engine, isForced = false) => {
+  const generation = await currentGeneration($)
+  const stored = await read($, theme)
+  if (!isForced && generation === stored.generation) {
+    return
+  }
+  const next = await loadTheme($, generation)
+  await update($, theme, () => next)
+  try {
+    await $.theme.set(lookOf(next))
+  } catch (error) {
+    $.ui.log(`${PLUGIN}: ${String(error)}`, { to: 'debug' })
+  }
+}
 
 // What the person is typing in the message field. Kept out of `$.state` so a
 // key does not redraw the pane under the field; a reload falls back to the
@@ -486,26 +539,6 @@ const generateMessage = async ($: Engine, root: string): Promise<string | undefi
     .trim()
 }
 
-const NEON = makeColors({
-  label: 'Neon',
-  only: 'dark',
-  roles: { accent: CYAN, danger: RED, success: GREEN, warning: YELLOW, pro: PINK },
-  dark: {
-    gray: {
-      anchors: {
-        'surface-0': '#0b0b16',
-        'surface-1': '#11112a',
-        'surface-2': '#161636',
-        'surface-3': '#1a1a3e',
-        'text-primary': '#eef0ff',
-        'text-secondary': '#c3c8f0',
-        'text-muted': '#9aa0d0',
-      },
-    },
-    git: { added: GREEN, removed: RED, modified: YELLOW, merged: PURPLE },
-  },
-})
-const LOOK: ThemeSetArgs = { colors: NEON.theme }
 
 const openPane = ($: Engine, isFocusAsked = false) =>
   $.ui.open({
@@ -535,16 +568,13 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'sidebar',
-      description: 'Abre ou fecha a coluna lateral neon (arquivos, diffs, worktrees, git)',
+      description: 'Abre ou fecha a coluna lateral (arquivos, diffs, worktrees, git)',
     })
 
-    try {
-      // Desktop and mobile paint the look; the terminal gets its neon from
-      // the pane and the status line below.
-      await $.theme.set(LOOK)
-    } catch (error) {
-      $.ui.log(`${PLUGIN}: ${String(error)}`, { to: 'debug' })
-    }
+    // Desktop and mobile paint the look; the terminal gets the theme's colors
+    // from the pane and the status line below.
+    await followTheme($, true)
+    $.clock.every(THEME_MS, () => void followTheme($))
     await patch($, { busy: '', armed: '' })
     void refresh($)
     // An open pane keeps the background it was opened with: seat it anew.
@@ -571,10 +601,11 @@ export const register: Register = on => {
     return { text: 'Coluna lateral aberta.' }
   })
 
-  // The terminal's share of the global neon: one bright row under the
+  // The terminal's share of the theme: one bright row under the
   // person's own status line.
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
+    await seatPalette($)
     const state = await read($, repo)
     const beneath = await next(e)
 
@@ -609,6 +640,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Input, Code } = $.ui.resolve(e)
+    const palette = await seatPalette($)
     const chosen = await read($, view)
     const state = await read($, repo)
     const version = await readVersion($)
@@ -833,7 +865,8 @@ export const register: Register = on => {
           }
           const change = byPath.get(path)
           const extension = entry.name.includes('.') ? entry.name.split('.').pop() ?? '' : ''
-          const [icon, color] = FILE_ICONS[extension.toLowerCase()] ?? [ICON.file, MUTED]
+          const [icon, tone] = FILE_ICONS[extension.toLowerCase()] ?? [ICON.file, 'muted']
+          const color = palette[tone]
 
           return (
             <Button

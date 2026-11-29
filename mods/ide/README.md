@@ -1,6 +1,6 @@
 # claude-ide
 
-Coluna lateral neon com quatro abas: arquivos, diffs, worktrees e git.
+Coluna lateral com quatro abas, nas cores do tema do Omarchy,: arquivos, diffs, worktrees e git.
 
 O cabeçalho mostra o nome do mod e a versão do `plugin.json` (`claude-ide v0.1.1`). O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
@@ -15,6 +15,10 @@ O cabeçalho mostra o nome do mod e a versão do `plugin.json` (`claude-ide v0.1
 - A aba Trees lista, cria e remove worktrees.
 
 Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `herdr`.
+
+## Cores
+
+As cores seguem o tema do Omarchy em uso, lidas de `~/.local/state/omarchy/current/theme/colors.toml`. O mod confere `theme.generation` a cada 2 segundos, então trocar de tema repinta o painel e a linha de status sem reiniciar a sessão. Fora do Omarchy (ou com um tema sem `background` e `foreground`), fica a paleta neon.
 
 ## Atalhos
 

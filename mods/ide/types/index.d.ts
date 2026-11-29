@@ -55,8 +55,32 @@ export type Repo = {
   operation: Operation
 }
 
+/** The colors the pane paints with, from the Omarchy theme (neon without one). */
+export type PaletteName =
+  | 'cyan'
+  | 'pink'
+  | 'green'
+  | 'yellow'
+  | 'orange'
+  | 'purple'
+  | 'red'
+  | 'muted'
+  | 'ink'
+  | 'surface'
+  | 'text'
+
+export type Palette = Record<PaletteName, string>
+
+/** What the last look came from: `generation` is '' for the neon fallback. */
+export type ThemeInfo = {
+  generation: string
+  name: string
+  isDark: boolean
+  palette: Palette
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    'ide': { view: Shaped<View>; repo: Shaped<Repo> }
+    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo> }
   }
 }
