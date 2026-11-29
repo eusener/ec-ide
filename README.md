@@ -38,6 +38,16 @@ Fluxo completo, na máquina onde o mod é editado (os arquivos ficam em `mods/<m
 
    O script valida, roda os testes, sobe a versão em `plugin.json`, commita, cria a tag `<mod>-v<versão>`, faz o push e atualiza a cópia instalada nesta máquina.
 
+Regras do `scripts/release.sh`:
+
+- Uso: `scripts/release.sh [mod] [patch|minor|major] [-m "mensagem"]`. Sem argumentos, publica um patch do único mod de `mods/`; com mais de um mod, o nome é obrigatório.
+- Sem `-m`, o commit sai como `chore(<mod>): versão X.Y.Z`.
+- Só roda no branch `main` e só quando há mudança não commitada dentro de `mods/<mod>/`; o commit do release leva apenas essa pasta.
+- Para se a validação ou algum teste falhar, antes de mexer na versão.
+- Mudanças fora de `mods/` (este README, os scripts) não passam pelo release: são commit e push comuns.
+
+A fonte do mod é sempre este repositório. A cópia instalada em `~/.claude/plugins/cache/` e as pastas `~/.claude/dev-mods/` de sessões antigas não devem ser editadas: nada do que muda lá entra no release.
+
 Nas outras máquinas, para trazer a última versão:
 
 ```
