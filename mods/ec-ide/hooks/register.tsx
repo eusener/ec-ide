@@ -15,6 +15,9 @@ import type {
 import { NEON_THEME, currentGeneration, loadTheme, lookOf } from './omarchy-theme.js'
 import { OVERVIEW_MS, readOverview, summary } from './project/collect.js'
 import { drawProjectTab } from './project/tab.js'
+import { FILE_ICONS, ICON } from './icons.js'
+import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
+import { readVersion } from './version.js'
 import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
 
@@ -29,73 +32,6 @@ const MAX_ENTRIES = 300
 const MAX_BRANCHES = 8
 const MAX_DIFF_LINES = 400
 const MAX_PROMPT_DIFF = 14000
-// Nerd Font glyphs, written as escapes so no editor mangles them.
-const ICON = {
-  logo: '',
-  files: '',
-  diff: '',
-  trees: '',
-  git: '',
-  folder: '',
-  file: '',
-  up: '',
-  back: '',
-  refresh: '',
-  plus: '',
-  minus: '',
-  check: '',
-  magic: '',
-  commit: '',
-  push: '',
-  trash: '',
-  edit: '',
-  dot: '',
-  home: '',
-  warn: '',
-  spin: '',
-  merge: '\ue727',
-  branch: '\ue725',
-  pull: '\uf019',
-  fetch: '\uf0ed',
-  play: '\uf04b',
-  stop: '\uf00d',
-} as const
-
-const FILE_ICONS: Record<string, readonly [string, string]> = {
-  php: ['', TONE.git],
-  js: ['', TONE.warn],
-  mjs: ['', TONE.warn],
-  cjs: ['', TONE.warn],
-  jsx: ['', TONE.link],
-  ts: ['', TONE.link],
-  tsx: ['', TONE.link],
-  vue: ['', TONE.ok],
-  json: ['', TONE.warn],
-  md: ['', TONE.link],
-  css: ['', TONE.link],
-  scss: ['', TONE.brand],
-  html: ['', TONE.note],
-  py: ['', TONE.warn],
-  rs: ['', TONE.note],
-  go: ['', TONE.link],
-  rb: ['', TONE.bad],
-  sh: ['', TONE.ok],
-  bash: ['', TONE.ok],
-  zsh: ['', TONE.ok],
-  toml: ['', TONE.dim],
-  yaml: ['', TONE.dim],
-  yml: ['', TONE.dim],
-  lock: ['', TONE.dim],
-  env: ['', TONE.warn],
-  sql: ['', TONE.brand],
-  png: ['', TONE.git],
-  jpg: ['', TONE.git],
-  jpeg: ['', TONE.git],
-  svg: ['', TONE.git],
-  gif: ['', TONE.git],
-  webp: ['', TONE.git],
-}
-
 const EMPTY_VIEW: View = {
   tab: 'files',
   dir: '',
@@ -173,30 +109,6 @@ const followTheme = async ($: Engine, isForced = false) => {
 let draft: string | undefined
 let refreshing: Promise<void> | undefined
 let isRefreshAgain = false
-// The manifest's version, read once per load: a release rewrites the manifest
-// and reloads the module, so the header never shows a stale one.
-let versionRead: Promise<string> | undefined
-
-const readVersion = ($: Engine): Promise<string> =>
-  (versionRead ??= (async () => {
-    try {
-      const manifest: unknown = JSON.parse(
-        await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`),
-      )
-      const stated = (manifest as { version?: unknown }).version
-
-      return typeof stated === 'string' ? stated : ''
-    } catch {
-      return ''
-    }
-  })())
-
-const basename = (path: string): string => path.split('/').filter(Boolean).pop() ?? path
-const dirname = (path: string): string => path.split('/').slice(0, -1).join('/')
-const join = (root: string, rest: string): string => (rest === '' ? root : `${root}/${rest}`)
-const shellQuote = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`
-const firstLine = (text: string): string => text.trim().split('\n')[0] ?? ''
-
 const isStaged = (change: Change): boolean => change.x !== ' ' && change.x !== '?'
 const isUnstaged = (change: Change): boolean => change.y !== ' '
 // The pairs `git status` gives a path both sides changed and git could not join.

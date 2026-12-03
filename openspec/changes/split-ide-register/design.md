@@ -49,6 +49,15 @@ A motivação está em proposal.md, em "Why". Como o código está hoje (ec-ide 
 
 ## Decisions
 
+### 0. Regra do loader para `$` entre arquivos (descoberta na implementação)
+
+O loader de hooks segue o `$` pelos imports só quando ele entra numa **função declarada** (`function nome($, …) { … }`). Passar `$` a uma arrow function importada (`export const f = ($) => …`) faz o módulo ser recusado na carga ("past an import $ is followed only into a function declaration"). Dentro de uma função declarada, closures que usam `$` são aceitas (é o que `runner` faz em `project/collect.ts`).
+
+Consequências para as decisões abaixo:
+
+- Toda função exportada que recebe `$` é escrita como `function`. As que não recebem `$` podem continuar arrow.
+- O `PaneCtx` **não carrega `$`**. Cada parte do painel recebe `$` como primeiro parâmetro (`function filesTab($: Engine, ctx: PaneCtx)`). Os auxiliares do contexto que precisam de `$` (`enter`, `backToCode`, `setTab`, `refreshAll`) são closures criadas por `makeCtx($, …)`, que também é uma função declarada.
+
 ### 1. Mapa dos módulos
 
 | Módulo | Recebe do `register.tsx` |
@@ -82,12 +91,12 @@ O que fica no `register.tsx` soma umas 240 linhas de `on(...)`, 50 de tema e vis
 
 O `ui.render` do Pane cria, a cada desenho, um `PaneCtx` com:
 
-- `$`, os elementos (`Box`, `Text`, `Button`, `Input`, `Code`), `chosen` (view), `state` (repo), `info` (overview), `width`, `mode`, `isFocused`, `showHelp` e `byPath`;
+- os elementos (`Box`, `Text`, `Button`, `Input`, `Code`), `chosen` (view), `state` (repo), `info` (overview), `width`, `mode`, `isFocused`, `showHelp` e `byPath`;
 - os registradores `act(key, press)` e `tabKey(id, hotkey, label, press)`, que escrevem nas listas `acts` e `tabKeys` do próprio contexto;
 - `hk` (a tecla, só em CODE), `sel` (o `❯` do cursor), `empty`, `noRepo`, `enter`, `backToCode` e `setTab`, construídos por `makeCtx` com o mesmo corpo que têm hoje no closure;
 - `refreshAll`, a função que o botão de atualizar chama (`refresh` do repo mais `refreshOverview`), e `info`, o valor do atom `overview` que o próprio `ui.render` do Pane lê (`await read($, overview)`), como hoje, no `register.tsx`, antes de chamar `makeCtx`. Os atoms `overview` e `theme` nunca saem do `register.tsx`, e nenhum `pane/*` os importa nem importa o `register.tsx`.
 
-Cada aba é uma função `filesTab(ctx)`, `gitTab(ctx)` e assim por diante, que devolve a árvore e registra linhas e teclas por meio do `ctx`. A aba Projeto continua com `drawProjectTab({ Box, Text, empty }, ctx.info, ctx.width)`. O `register.tsx` mantém a ordem de hoje: `makeCtx` → corpo da aba → mapa de teclas → ajuda → legenda → moldura.
+Cada aba é uma função declarada `filesTab($, ctx)`, `gitTab($, ctx)` e assim por diante (decisão 0), que devolve a árvore e registra linhas e teclas por meio do `ctx`. A aba Projeto continua com `drawProjectTab({ Box, Text, empty }, ctx.info, ctx.width)`. O `register.tsx` mantém a ordem de hoje: `makeCtx` → corpo da aba → mapa de teclas → ajuda → legenda → moldura.
 
 *Por quê*: é o padrão do `project/tab.tsx`, ampliado. As listas de registro ficam explícitas, e a ordem corpo → legenda continua num lugar só (o `register.tsx`).
 
