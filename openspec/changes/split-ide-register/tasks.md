@@ -44,7 +44,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
   Verificar que todos passam e acrescentar os nomes ao `baseline.txt`
 - [x] 2.7 Primeiro, acrescentar a `tests/git.test.ts` os casos das operações, com argv e timeout copiados do inventário: as 15 operações, mais `push` com e sem upstream, `proceed` no merge e no rebase, `keepSide` com o lado apagado, sem ele e com o `checkout` falhando, e `addWorktree` com nome inválido, branch existente e branch nova. Depois, acrescentar a `hooks/git.ts` as operações `stage`, `unstage`, `stageAll`, `unstageAll`, `commit`, `push`, `fetchAll`, `pull`, `merge`, `proceed`, `abort`, `keepSide`, `markResolved`, `addWorktree` e `removeWorktree`, e trocar as chamadas inline do render por elas, mantendo toast, `busy`, `armed` e `toldConflicts` onde estão e os textos dos toasts iguais. O commit só sai com tudo verde. Verificar com `tests/git.test.ts` inteiro passando, suíte verde e `grep -nE "\['(add|commit|merge|checkout|push|pull|fetch|rm|worktree|restore)'" mods/ec-ide/hooks/register.tsx` sem resultado
-- [ ] 2.8 Acrescentar ao `mods/ec-ide/README.md` uma seção curta "Código", com o mapa dos módulos criados até aqui (uma linha cada) e a regra de direção dos imports. Verificar que cada caminho citado existe (`ls`)
+- [x] 2.8 Acrescentar ao `mods/ec-ide/README.md` uma seção curta "Código", com o mapa dos módulos criados até aqui (uma linha cada) e a regra de direção dos imports. Verificar que cada caminho citado existe (`ls`)
 
 ## 3. Estado do repositório
 

@@ -90,3 +90,17 @@ scripts/install-keybindings.sh ec-ide --prune
 O script lista os pares que vão sair (só os que ainda apontam para a ação de antes), pergunta `s/N` (ou não pergunta, com `--yes`) e guarda uma cópia em `keybindings.json.bak`. Com o arquivo ausente, não faz nada; com JSON inválido ou só de leitura, para sem gravar.
 
 Para funcionar do prompt, cada `ctrl+x <dígito>` usa uma ação do Claude Code que só tem efeito em janelas dele, como o diff nativo. Com uma dessas janelas aberta, a tecla volta a fazer o papel original. Nenhum atalho ocupa um padrão do Claude Code nem os do claude-spec (`ctrl+x 5`–`7` e `ctrl+x 9`).
+
+## Código
+
+O `hooks/register.tsx` liga os eventos do Claude Code aos módulos abaixo. Os imports descem numa só direção, de `register.tsx` para os módulos, e nenhum módulo importa o `register.tsx`.
+
+- `hooks/tabs.ts`: as abas, na ordem, com a ação do Claude Code que cada `ctrl+x` aciona. É a única fonte da tabela.
+- `hooks/git.ts`: o que o painel pede ao git (leitura do status, diffs, operações, mensagem de commit). As operações recebem um executor de git e são testadas em `tests/git.test.ts`, sem o painel.
+- `hooks/icons.ts`: os glifos Nerd Font e o ícone de cada tipo de arquivo.
+- `hooks/paths.ts`: helpers de caminho e de texto.
+- `hooks/version.ts`: a versão lida do `plugin.json`.
+- `hooks/project/`: a coleta e a aba Projeto.
+- `hooks/ui-kit.ts`: as cores e os glifos comuns aos mods (a origem que o ec-spec copia).
+
+Uma função de outro arquivo que recebe `$` precisa ser declarada com `function`: o loader só segue o `$` por um import até uma função declarada.
