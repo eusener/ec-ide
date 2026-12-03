@@ -87,5 +87,6 @@ tempos: REFRESH_MS 6000, MODE_POLL_MS 1000, THEME_MS 2000, como na main
 
 ## Conferência manual (8.4)
 
-Pendente: em 2026-12-03 a pessoa decidiu publicar a 0.8.1 antes da conferência e testar tudo depois ("pode seguir ao final testo tudo").
+Em 2026-12-03 a pessoa decidiu publicar a 0.8.1 antes da conferência e testar tudo depois ("pode seguir ao final testo tudo").
+Resultado, na 0.8.1 instalada: ok em tudo ("tudo certo").
 9.1: ec-ide 0.8.1 publicado em 2026-12-03 (tag ec-ide-v0.8.1, claude plugin list mostra 0.8.1). A conferência do painel após /reload-plugins entra na 8.4, com a pessoa.
