@@ -1853,17 +1853,18 @@ export const register: Register = on => {
           </Box>
         ) : (
           <Box key="keys" flexDirection="row" height={1} overflow="hidden">
-            <Box flexDirection="row" columnGap={2} flexGrow={1} flexShrink={1} overflow="hidden">
+            {/* A key that does not fit wraps to a hidden row: whole keys or none. */}
+            <Box flexDirection="row" flexWrap="wrap" columnGap={2} flexGrow={1} flexShrink={1} height={1} overflow="hidden">
               {legendEntries.map(one => (
                 <Button key={`key-${one.id}`} plain hotkey={hk(one.hotkey)} onPress={one.press}>
                   {keyText(one.hotkey, one.label)}
                 </Button>
               ))}
-            </Box>
-            <Box flexShrink={0} marginLeft={1} flexDirection="row" columnGap={2}>
               <Button key="key-collapse" plain hotkey={hk('-')} onPress={() => closePane($)}>
                 {keyText('-', 'recolher')}
               </Button>
+            </Box>
+            <Box flexShrink={0} marginLeft={1}>
               <Button key="key-help" plain hotkey={hk('0')} onPress={() => patch($, { help: !chosen.help })}>
                 {keyText('0', showHelp ? 'fechar' : 'ajuda')}
               </Button>
