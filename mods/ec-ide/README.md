@@ -97,6 +97,8 @@ O `hooks/register.tsx` liga os eventos do Claude Code aos módulos abaixo. Os im
 
 - `hooks/tabs.ts`: as abas, na ordem, com a ação do Claude Code que cada `ctrl+x` aciona. É a única fonte da tabela.
 - `hooks/repo.ts`: o que o painel mostra do repositório (atom `repo`) e o que a pessoa escolheu nele (atom `view`), com o refresh e o `busy`.
+- `hooks/mode.ts`: os modos NORMAL, CODE e INSERT (atom `mode` e o arquivo `.mode`), e abrir, recolher e focar o painel (atom `closed`).
+- `hooks/helix.ts`: abre um arquivo no Helix, num pane do herdr em zoom ou numa janela de terminal.
 - `hooks/git.ts`: o que o painel pede ao git (leitura do status, diffs, operações, mensagem de commit). As operações recebem um executor de git e são testadas em `tests/git.test.ts`, sem o painel.
 - `hooks/icons.ts`: os glifos Nerd Font e o ícone de cada tipo de arquivo.
 - `hooks/paths.ts`: helpers de caminho e de texto.
