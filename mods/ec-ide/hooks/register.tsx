@@ -18,6 +18,22 @@ import { drawProjectTab } from './project/tab.js'
 import { FILE_ICONS, ICON } from './icons.js'
 import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
+import {
+  MAX_BRANCHES,
+  generateMessage,
+  git,
+  gitIn,
+  hasConflictMarkers,
+  isConflict,
+  isStaged,
+  isUnstaged,
+  parseStatus,
+  parseWorktrees,
+  readDiff,
+  readOperation,
+  run,
+} from './git.js'
+import type { Ran } from './git.js'
 import { ENTER_ACTION, ENTER_CHORD, OTHER_TABS, RUN_CHORDS, RUN_TABS, TABS, TAB_DIGITS, labelsOf } from './tabs.js'
 import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
@@ -29,10 +45,6 @@ const PANE = 'ec-ide'
 const TITLE = 'ec-ide'
 const REFRESH_MS = 6000
 const MAX_ENTRIES = 300
-// The branches the git tab offers to merge, the most recently touched first.
-const MAX_BRANCHES = 8
-const MAX_DIFF_LINES = 400
-const MAX_PROMPT_DIFF = 14000
 const EMPTY_VIEW: View = {
   tab: 'files',
   dir: '',
@@ -110,130 +122,6 @@ const followTheme = async ($: Engine, isForced = false) => {
 let draft: string | undefined
 let refreshing: Promise<void> | undefined
 let isRefreshAgain = false
-const isStaged = (change: Change): boolean => change.x !== ' ' && change.x !== '?'
-const isUnstaged = (change: Change): boolean => change.y !== ' '
-// The pairs `git status` gives a path both sides changed and git could not join.
-const CONFLICT_PAIRS = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
-const isConflict = (change: Change): boolean => CONFLICT_PAIRS.has(change.x + change.y)
-
-type Ran = { exitCode: number; stdout: string; stderr: string }
-
-const run = async (
-  $: Engine,
-  argv: readonly string[],
-  cwd?: string,
-  timeoutMs = 20000,
-): Promise<Ran> => {
-  try {
-    const init = cwd === undefined || cwd === '' ? { timeoutMs } : { cwd, timeoutMs }
-    const { exitCode, stdout, stderr } = await $.process.run(argv, init)
-
-    return { exitCode, stdout, stderr }
-  } catch (error) {
-    return { exitCode: -1, stdout: '', stderr: String(error) }
-  }
-}
-
-const git = (
-  $: Engine,
-  cwd: string,
-  args: readonly string[],
-  timeoutMs?: number,
-): Promise<Ran> => run($, ['git', ...args], cwd, timeoutMs)
-
-const parseStatus = (
-  stdout: string,
-): Pick<Repo, 'branch' | 'hasUpstream' | 'ahead' | 'behind' | 'changes'> => {
-  const parsed = { branch: '', hasUpstream: false, ahead: 0, behind: 0, changes: [] as Change[] }
-  const parts = stdout.split('\0')
-
-  for (let index = 0; index < parts.length; index++) {
-    const part = parts[index] ?? ''
-
-    if (part.startsWith('## ')) {
-      const head = part.slice(3)
-      const name = head.replace(/^No commits yet on /, '').split('...')[0] ?? ''
-      parsed.branch = (name.split(' ')[0] ?? '') === 'HEAD' ? 'HEAD solto' : name.split(' ')[0] ?? ''
-      parsed.hasUpstream = head.includes('...')
-      parsed.ahead = Number(/ahead (\d+)/.exec(head)?.[1] ?? 0)
-      parsed.behind = Number(/behind (\d+)/.exec(head)?.[1] ?? 0)
-    } else if (part.length > 3) {
-      const x = part[0] ?? ' '
-      const y = part[1] ?? ' '
-      parsed.changes.push({ path: part.slice(3), x, y, added: 0, removed: 0 })
-
-      // A rename or copy is followed by the path it came from.
-      if (x === 'R' || x === 'C') {
-        index++
-      }
-    }
-  }
-
-  return parsed
-}
-
-const parseWorktrees = (stdout: string, root: string): Worktree[] =>
-  stdout
-    .split('\n\n')
-    .map(block => block.trim())
-    .filter(block => block.startsWith('worktree '))
-    .map((block, index) => {
-      const lines = block.split('\n')
-      const path = (lines[0] ?? '').slice('worktree '.length)
-      const branchLine = lines.find(line => line.startsWith('branch '))
-      const branch =
-        branchLine === undefined
-          ? lines.includes('bare')
-            ? 'bare'
-            : 'HEAD solto'
-          : branchLine.slice('branch '.length).replace(/^refs\/heads\//, '')
-
-      return { path, branch, isCurrent: path === root, isMain: index === 0 }
-    })
-
-// What git leaves in its folder while each operation waits for the person.
-const OPERATION_MARKS: readonly (readonly [string, Exclude<Operation, ''>])[] = [
-  ['MERGE_HEAD', 'merge'],
-  ['rebase-merge', 'rebase'],
-  ['rebase-apply', 'rebase'],
-  ['CHERRY_PICK_HEAD', 'cherry-pick'],
-  ['REVERT_HEAD', 'revert'],
-]
-
-const readOperation = async ($: Engine, root: string): Promise<Operation> => {
-  const ran = await git($, root, ['rev-parse', ...OPERATION_MARKS.flatMap(([mark]) => ['--git-path', mark])])
-  const paths = ran.exitCode === 0 ? ran.stdout.split('\n').filter(Boolean) : []
-
-  for (const [index, [, operation]] of OPERATION_MARKS.entries()) {
-    const path = paths[index]
-
-    const isThere =
-      path !== undefined &&
-      (await $.fs.exists(path.startsWith('/') ? path : join(root, path)).catch(() => false))
-
-    if (isThere) {
-      return operation
-    }
-  }
-
-  return ''
-}
-
-const readDiff = async ($: Engine, root: string, change: Change | undefined, path: string) => {
-  if (path === '') {
-    return ''
-  }
-  const ran =
-    change !== undefined && change.x === '?'
-      ? await git($, root, ['diff', '--no-color', '--no-index', '--', '/dev/null', path])
-      : await git($, root, ['diff', '--no-color', 'HEAD', '--', path])
-  const lines = ran.stdout.split('\n')
-
-  return lines.length > MAX_DIFF_LINES
-    ? `${lines.slice(0, MAX_DIFF_LINES).join('\n')}\n`
-    : ran.stdout
-}
-
 const listEntries = async ($: Engine, folder: string): Promise<Entry[]> => {
   try {
     const listed = await $.fs.list(folder)
@@ -303,7 +191,7 @@ const refreshOnce = async ($: Engine): Promise<void> => {
         git($, root, ['diff', '--numstat', 'HEAD']),
         git($, root, ['worktree', 'list', '--porcelain']),
         git($, root, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads']),
-        readOperation($, root),
+        readOperation(gitIn($, root), path => $.fs.exists(path), root),
       ])
       Object.assign(fresh, parseStatus(status.stdout))
       fresh.operation = operation
@@ -327,8 +215,7 @@ const refreshOnce = async ($: Engine): Promise<void> => {
       })
       fresh.worktrees = parseWorktrees(trees.stdout, root)
       fresh.diff = await readDiff(
-        $,
-        root,
+        gitIn($, root),
         fresh.changes.find(change => change.path === chosen.diffPath),
         chosen.diffPath,
       )
@@ -426,48 +313,6 @@ const openHelix = async ($: Engine, root: string, path: string): Promise<void> =
     })()
   })
 }
-
-const SYSTEM = [
-  'Você escreve mensagens de commit no padrão Conventional Commits, em português do Brasil.',
-  'Responda somente com a mensagem, nada antes nem depois.',
-  'Primeira linha: tipo(escopo opcional): resumo, no imperativo, em minúsculas, sem ponto final, com até 72 caracteres.',
-  'Tipos: feat, fix, refactor, docs, style, test, chore, perf, build, ci.',
-  'Só quando a mudança pedir, uma linha em branco e até três tópicos curtos iniciados por "- ".',
-  'Sem cercas de código, sem aspas em volta, sem trailers, sem Co-Authored-By e sem citar IA ou ferramentas.',
-].join('\n')
-
-const generateMessage = async ($: Engine, root: string): Promise<string | undefined> => {
-  const [stat, diff] = await Promise.all([
-    git($, root, ['diff', '--cached', '--stat']),
-    git($, root, ['diff', '--cached', '--no-color']),
-  ])
-  const body =
-    diff.stdout.length > MAX_PROMPT_DIFF
-      ? `${diff.stdout.slice(0, MAX_PROMPT_DIFF)}\n[diff cortado]`
-      : diff.stdout
-  const answer = await $.model.complete({
-    model: 'haiku',
-    system: SYSTEM,
-    prompt: `Resumo:\n${stat.stdout}\nDiff staged:\n${body}`,
-    maxTokens: 400,
-    timeoutMs: 45000,
-  })
-
-  if (!answer.isAnswered) {
-    $.ui.toast(`${ICON.warn} não consegui gerar a mensagem (${answer.reason})`)
-
-    return undefined
-  }
-
-  return answer.text
-    .replace(/^```[a-z]*\n?/i, '')
-    .replace(/\n?```\s*$/, '')
-    .split('\n')
-    .filter(line => !/^\s*co-authored-by:/i.test(line))
-    .join('\n')
-    .trim()
-}
-
 
 const openPane = async ($: Engine, isFocusAsked = false) => {
   await $.ui.open({
@@ -1365,7 +1210,7 @@ export const register: Register = on => {
         if (ran.exitCode === 0) {
           return false
         }
-        if ((await readOperation($, state.root)) !== '') {
+        if ((await readOperation(gitIn($, state.root), path => $.fs.exists(path), state.root)) !== '') {
           $.ui.toast(`${ICON.warn} ${what} parou em conflitos: resolva na aba Git`)
 
           return true
@@ -1475,7 +1320,7 @@ export const register: Register = on => {
           } catch {
             text = ''
           }
-          if (/^(<{7}|>{7})( |$)/m.test(text)) {
+          if (hasConflictMarkers(text)) {
             $.ui.toast(`${ICON.warn} ${basename(change.path)} ainda tem marcadores de conflito`)
 
             return

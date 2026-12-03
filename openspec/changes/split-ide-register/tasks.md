@@ -24,7 +24,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
   - a conferência de que os botões invisíveis do `AbovePrompt` (painel aberto) têm as ações de `TABS`, na mesma ordem. Esta complementa o literal da 2.1: aquele prova que nada mudou, esta prova que a fonte é `TABS`.
 
   Se o import de JSON for recusado, ficar só com a segunda conferência e anotar isso no `baseline.txt`. Verificar que passam. Depois, conferir que falham trocando uma ação em `tabs.ts` com `sed -i 's/app:cycleDiffBase/app:x/' mods/ec-ide/hooks/tabs.ts` e rodando o teste, e desfazer com `git checkout mods/ec-ide/hooks/tabs.ts`
-- [ ] 2.5 Mover para `hooks/git.ts`, sem mudar a lógica:
+- [x] 2.5 Mover para `hooks/git.ts`, sem mudar a lógica:
   - `Ran`, `run`, o tipo `Git` com `gitIn`;
   - `parseStatus`, `parseWorktrees`, `OPERATION_MARKS`;
   - `isStaged`, `isUnstaged`, `isConflict`, `CONFLICT_PAIRS` e `hasConflictMarkers`, que é a regex `/^(<{7}|>{7})( |$)/m` de hoje;
