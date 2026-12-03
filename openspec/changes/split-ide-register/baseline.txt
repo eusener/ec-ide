@@ -27,5 +27,11 @@
 (pass) the stack keeps its order: frameworks and manager, Python, Docker, just over make
 (pass) a new folder during a read: the next read runs and the summary is the new folder
 
+## Acrescentados na change
+
+# 2.1 tests/tabs.test.tsx (caracterização, contra a 0.8.0)
+(pass) the help names the tabs and the chords from the prompt word for word
+(pass) open, the row above the prompt keeps every chord alive, in tab order
+
 ## register.tsx na main
 linhas: 1965
