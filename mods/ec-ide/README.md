@@ -95,6 +95,12 @@ Para funcionar do prompt, cada `ctrl+x <dígito>` usa uma ação do Claude Code 
 
 O `hooks/register.tsx` liga os eventos do Claude Code aos módulos abaixo. Os imports descem numa só direção, de `register.tsx` para os módulos, e nenhum módulo importa o `register.tsx`.
 
+- `hooks/pane/`: o painel, uma parte por arquivo. Cada parte recebe `$` e o contexto do desenho (`context.tsx`) e registra nele as linhas do cursor e as teclas da aba.
+  - `context.tsx`: o contexto de cada desenho (elementos, view, repo, registro de linhas e teclas).
+  - `cursor.ts`: o cursor (`j`/`k`/`g`/`l`/`h`) e as teclas comuns.
+  - `filter.tsx`: o filtro de Arquivos e Diffs.
+  - `files.tsx`, `diff.tsx`, `trees.tsx`, `git.tsx`: uma aba cada.
+  - `conflicts.tsx`: a operação interrompida e os conflitos da aba Git.
 - `hooks/tabs.ts`: as abas, na ordem, com a ação do Claude Code que cada `ctrl+x` aciona. É a única fonte da tabela.
 - `hooks/repo.ts`: o que o painel mostra do repositório (atom `repo`) e o que a pessoa escolheu nele (atom `view`), com o refresh e o `busy`.
 - `hooks/mode.ts`: os modos NORMAL, CODE e INSERT (atom `mode` e o arquivo `.mode`), e abrir, recolher e focar o painel (atom `closed`).
