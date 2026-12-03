@@ -18,6 +18,7 @@ import { openHelix } from './helix.js'
 import { makeCtx, statusColor, statusMark } from './pane/context.js'
 import { commonKeys, cursorFile } from './pane/cursor.js'
 import { filterOf } from './pane/filter.js'
+import { filesTab } from './pane/files.js'
 import type { KeyDef } from './pane/cursor.js'
 import {
   MODE_POLL_MS,
@@ -343,79 +344,6 @@ export const register: Register = on => {
 
     // ── Filter (Files: this folder; Diffs: the paths) ──
     const { holds, openFilter, line: filterLine } = filterOf($, ctx)
-
-    const filesTab = () => {
-      const entries = state.entries.filter(entry => holds(entry.name))
-      tabKey('filter', 'f', 'filtro', openFilter)
-      if (cursorFile(ctx) !== undefined) {
-        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile(ctx) ?? ''))
-      }
-
-      return (
-        <Box flexDirection="column">
-          <Text color={TONE.link} wrap="truncate-start">
-            {ICON.home} /{chosen.dir}
-          </Text>
-          {filterLine}
-          {chosen.dir !== '' && (
-            <Button
-              key="dir-up"
-              plain
-              onPress={act('dir-up', async () => {
-                await patch($, { dir: dirname(chosen.dir), filter: '', isFiltering: false })
-                await refresh($)
-              })}
-            >
-              {sel('dir-up')}
-              <Text color={TONE.dim}>{ICON.up} ..</Text>
-            </Button>
-          )}
-          {state.entries.length === 0 && empty('Pasta vazia.')}
-          {state.entries.length > 0 && entries.length === 0 && empty(`nada com «${chosen.filter.trim()}»`)}
-          {entries.map(entry => {
-            const path = join(chosen.dir, entry.name).replace(/^\//, '')
-
-            if (entry.isDir) {
-              const isTouched = state.changes.some(change => change.path.startsWith(`${path}/`))
-
-              return (
-                <Button
-                  key={`dir:${entry.name}`}
-                  plain
-                  onPress={act(`dir:${entry.name}`, async () => {
-                    await patch($, { dir: path, filter: '', isFiltering: false, cursor: '' })
-                    await refresh($)
-                  })}
-                >
-                  {sel(`dir:${entry.name}`)}
-                  <Text color={TONE.brand}>{ICON.folder} </Text>
-                  <Text color={TONE.fg} bold>
-                    {entry.name}
-                  </Text>
-                  {isTouched ? <Text color={TONE.warn}> {ICON.dot}</Text> : ''}
-                </Button>
-              )
-            }
-            const change = byPath.get(path)
-            const extension = entry.name.includes('.') ? (entry.name.split('.').pop() ?? '') : ''
-            const [icon, color] = FILE_ICONS[extension.toLowerCase()] ?? [ICON.file, TONE.dim]
-
-            return (
-              <Button
-                key={`file:${entry.name}`}
-                plain
-                onPress={act(`file:${entry.name}`, () => openHelix($, state.root, path))}
-              >
-                {sel(`file:${entry.name}`)}
-                <Text color={color}>{icon} </Text>
-                <Text color={change === undefined ? TONE.fg : statusColor(change)}>{entry.name}</Text>
-                {change === undefined ? '' : <Text color={statusColor(change)}> {statusMark(change)}</Text>}
-              </Button>
-            )
-          })}
-        </Box>
-      )
-    }
 
     const diffTab = () => {
       if (!state.isRepo) {
@@ -1013,7 +941,7 @@ export const register: Register = on => {
     // ── Body first: drawing it registers the rows and the tab's keys ──
     const tabBody =
       chosen.tab === 'files'
-        ? filesTab()
+        ? filesTab($, ctx)
         : chosen.tab === 'diff'
           ? diffTab()
           : chosen.tab === 'trees'
