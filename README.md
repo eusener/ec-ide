@@ -60,8 +60,8 @@ Regras do `scripts/release.sh`:
 
 ### Repositórios necessários
 
-- **Para usar:** só este (`eusener/claude-mods`). A aba Projeto e o `/projeto` são do próprio ide desde a 0.7.0; o plugin project-glance não precisa mais estar instalado.
-- **Para publicar:** o `scripts/release.sh` roda o `scripts/check-ui-kit.sh`, que compara `mods/<mod>/hooks/ui-kit.ts` com a origem em `../claude-project-glance/mods/project-glance/hooks/ui-kit.ts`. O clone do [claude-project-glance](https://github.com/eusener/claude-project-glance) precisa continuar em `~/Projects/claude-mods/`, ao lado deste, mesmo sem o plugin instalado. O [claude-spec](https://github.com/eusener/claude-spec) tem a mesma cópia e o mesmo check.
+- **Para usar e para publicar o ide:** só este (`eusener/claude-mods`). A aba Projeto e o `/projeto` são do próprio ide desde a 0.7.0.
+- **Origem do `ui-kit.ts`:** `mods/ide/hooks/ui-kit.ts` é a origem das cores e glifos comuns aos mods. O [claude-spec](https://github.com/eusener/claude-spec) leva uma cópia idêntica, e o release dele a confere contra este repositório, clonado ao lado em `~/Projects/claude-mods/`. Para mudar o `ui-kit.ts`, edite aqui, publique o ide e copie para o spec.
 
 A fonte do mod é sempre este repositório. A cópia instalada em `~/.claude/plugins/cache/` e as pastas `~/.claude/dev-mods/` de sessões antigas não devem ser editadas: nada do que muda lá entra no release.
 

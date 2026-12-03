@@ -30,7 +30,7 @@ Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `
 
 ## Cores
 
-A coluna e a linha de status pintam só com os nomes de cor do tema do Claude Code (`claude`, `subtle`, `text`, `success`, `warning`, `error`) e os três acentos comuns aos mods (roxo para git e branch, azul para links, âmbar para avisos), definidos em `hooks/ui-kit.ts`. Esse arquivo é uma cópia idêntica do que está em `claude-project-glance/mods/project-glance/hooks/ui-kit.ts`, e o `scripts/release.sh` confere a cópia antes de publicar: por isso o clone desse repositório fica ao lado do claude-ide, mesmo com o plugin project-glance desinstalado.
+A coluna e a linha de status pintam só com os nomes de cor do tema do Claude Code (`claude`, `subtle`, `text`, `success`, `warning`, `error`) e os três acentos comuns aos mods (roxo para git e branch, azul para links, âmbar para avisos), definidos em `hooks/ui-kit.ts`. Esse arquivo é a origem: o claude-spec leva uma cópia idêntica, e o release do spec confere a cópia contra este arquivo.
 
 O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`), conferindo `theme.generation` a cada 2 segundos. Isso muda o tema global, não as cores fixas da coluna.
 
