@@ -19,6 +19,7 @@ import { makeCtx, statusColor, statusMark } from './pane/context.js'
 import { commonKeys, cursorFile } from './pane/cursor.js'
 import { filterOf } from './pane/filter.js'
 import { filesTab } from './pane/files.js'
+import { diffTab } from './pane/diff.js'
 import type { KeyDef } from './pane/cursor.js'
 import {
   MODE_POLL_MS,
@@ -344,85 +345,6 @@ export const register: Register = on => {
 
     // ── Filter (Files: this folder; Diffs: the paths) ──
     const { holds, openFilter, line: filterLine } = filterOf($, ctx)
-
-    const diffTab = () => {
-      if (!state.isRepo) {
-        return noRepo
-      }
-
-      if (chosen.diffPath !== '') {
-        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, chosen.diffPath))
-
-        return (
-          <Box flexDirection="column">
-            <Box flexDirection="row" columnGap={2}>
-              <Button
-                key="diff-back"
-                plain
-                onPress={act('diff-back', async () => {
-                  await patch($, { diffPath: '' })
-                  await refresh($)
-                })}
-              >
-                {sel('diff-back')}
-                <Text color={TONE.dim}>{ICON.back} voltar</Text>
-              </Button>
-              <Button
-                key="diff-edit"
-                plain
-                onPress={act('diff-edit', () => openHelix($, state.root, chosen.diffPath))}
-              >
-                {sel('diff-edit')}
-                <Text color={TONE.brand}>{ICON.edit} abrir no helix</Text>
-              </Button>
-            </Box>
-            <Text color={TONE.warn} bold wrap="truncate-start">
-              {chosen.diffPath}
-            </Text>
-            {state.diff.trim() === '' ? (
-              empty('Sem diferenças para mostrar.')
-            ) : (
-              <Code source={state.diff} format="diff" path={chosen.diffPath} wrap="truncate-end" />
-            )}
-          </Box>
-        )
-      }
-      const changes = state.changes.filter(change => holds(change.path))
-      if (state.changes.length > 0) {
-        tabKey('filter', 'f', 'filtro', openFilter)
-      }
-      if (cursorFile(ctx) !== undefined) {
-        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile(ctx) ?? ''))
-      }
-
-      return (
-        <Box flexDirection="column">
-          {filterLine}
-          {state.changes.length === 0 && (
-            <Text color={TONE.ok}>{ICON.check} Árvore limpa, nenhum diff para ver.</Text>
-          )}
-          {state.changes.length > 0 && changes.length === 0 && empty(`nada com «${chosen.filter.trim()}»`)}
-          {changes.map(change => (
-            <Button
-              key={`diff:${change.path}`}
-              plain
-              onPress={act(`diff:${change.path}`, async () => {
-                await patch($, { diffPath: change.path })
-                await refresh($)
-              })}
-            >
-              {sel(`diff:${change.path}`)}
-              <Text color={statusColor(change)} bold>
-                {statusMark(change)}{' '}
-              </Text>
-              <Text color={TONE.fg}>{change.path}</Text>
-              <Text color={TONE.ok}> +{change.added}</Text>
-              <Text color={TONE.bad}> -{change.removed}</Text>
-            </Button>
-          ))}
-        </Box>
-      )
-    }
 
     const addWorktree = (typed: string) =>
       busy($, 'criando worktree…', async () => {
@@ -943,7 +865,7 @@ export const register: Register = on => {
       chosen.tab === 'files'
         ? filesTab($, ctx)
         : chosen.tab === 'diff'
-          ? diffTab()
+          ? diffTab($, ctx)
           : chosen.tab === 'trees'
             ? treesTab()
             : chosen.tab === 'project'
