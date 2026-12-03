@@ -84,3 +84,7 @@ tempos: REFRESH_MS 6000, MODE_POLL_MS 1000, THEME_MS 2000, como na main
 
 8.2: git diff main sem saída em ui-kit.ts, make-colors.js, omarchy-theme.ts, types/, keybindings.example.json, scripts/ e hooks/project/ (nem import mudou).
 8.3: claude plugin validate passa com 1 aviso de diretório (LICENSE_MISSING), que já existia na main. Suíte: 46 pass, 0 fail (26 da linha de base + 3 de tabs.test.tsx + 17 de git.test.ts).
+
+## Conferência manual (8.4)
+
+Pendente: em 2026-12-03 a pessoa decidiu publicar a 0.8.1 antes da conferência e testar tudo depois ("pode seguir ao final testo tudo").
