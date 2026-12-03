@@ -1,4 +1,4 @@
-export type Tab = 'files' | 'diff' | 'trees' | 'git'
+export type Tab = 'files' | 'diff' | 'trees' | 'git' | 'project'
 
 /** One changed path, as `git status` tells it: `x` the index, `y` the tree. */
 export type Change = {
@@ -90,8 +90,34 @@ export type ThemeInfo = {
   palette: Palette
 }
 
+/**
+ * What the project-glance mod read of the project, from the file it publishes
+ * in the session's mode folder (ui-kit `GLANCE_FILE`); `at` is when it wrote it.
+ */
+export type ProjectInfo = {
+  name: string
+  root: string
+  version?: string
+  isRepo: boolean
+  branch?: string
+  isDetached: boolean
+  hasUpstream: boolean
+  ahead: number
+  behind: number
+  staged: number
+  modified: number
+  untracked: number
+  conflicts: number
+  stashes: number
+  remote?: string
+  commit?: { hash: string; subject: string; age: string }
+  langs: { name: string; share: number; color: string }[]
+  stack: string[]
+  at: number
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean> }
+    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean>; project: Shaped<ProjectInfo | null> }
   }
 }

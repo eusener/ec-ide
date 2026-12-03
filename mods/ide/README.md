@@ -1,18 +1,19 @@
 # claude-ide
 
-Coluna lateral com quatro abas (arquivos, diffs, worktrees e git), nas cores da faixa do project-glance e com teclado modal no estilo vim.
+Coluna lateral com cinco abas (arquivos, diffs, worktrees, git e projeto), nas cores da faixa do project-glance e com teclado modal no estilo vim.
 
 <p>
   <img src="../../docs/screenshots/ide-code-files.png" alt="CODE, aba Arquivos" width="420">
   <img src="../../docs/screenshots/ide-code-git.png" alt="CODE, aba Git: stage, mensagem, commit, push, fetch e pull" width="420">
 </p>
 
-A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos  2 Diffs  3 Trees  4 Git`). Pasta e branch não aparecem aqui nem na linha de status: ficam na faixa do project-glance, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
+A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos 2 Diffs 3 Trees 4 Git 5 Projeto`). Pasta e branch não aparecem no cabeçalho nem na linha de status: ficam na aba Projeto, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
 - O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] ctrl+x 0 abre` acima do prompt traz a coluna de volta, com um clique ou `ctrl+x 0`, na mesma aba e com o mesmo cursor.
 - Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
+- A aba Projeto (`5`, ou `ctrl+x 8` pelo prompt) mostra o que o [project-glance](https://github.com/eusener/claude-project-glance) lê do projeto: nome, versão, remoto, git, linguagens e stack. O glance grava esses dados em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/project.json` e o ide os lê a cada atualização; sem o glance instalado, a aba diz como instalá-lo.
 - A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
 - Sem git, ou fora de um repositório, as abas dizem a causa e o que fazer (instalar o git; `git init`).
 

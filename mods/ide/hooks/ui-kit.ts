@@ -163,3 +163,11 @@ export const activeMode = (
 /** O texto do chip e da status line: `CODE · spec`. */
 export const modeLabel = (mod: string, mode: Exclude<ModeName, 'normal'>): string =>
   `${mode.toUpperCase()} · ${mod}`
+
+// ── Dados do projeto (project-glance → aba Projeto do claude-ide) ───────────
+// O glance grava o que leu do projeto neste arquivo, na pasta de modo da
+// sessão, a cada atualização; a aba Projeto do ide o lê. Uma linha JSON com
+// os campos de `Glance` (types do glance) e `at`, o instante da gravação.
+
+/** O nome do arquivo, dentro de `modeDir(...)`. */
+export const GLANCE_FILE = 'project.json'

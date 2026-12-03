@@ -9,7 +9,8 @@
         "ctrl+x 1": "app:toggleDiffNoiseFilter",
         "ctrl+x 2": "app:toggleDiffPreSession",
         "ctrl+x 3": "app:cycleDiffBase",
-        "ctrl+x 4": "app:toggleReplTab"
+        "ctrl+x 4": "app:toggleReplTab",
+        "ctrl+x 8": "modelPicker:decreaseEffort"
       }
     }
   ]

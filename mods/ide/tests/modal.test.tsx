@@ -47,6 +47,8 @@ type World = {
   opened: { focus?: boolean }[]
   isFocused: boolean
   clock: ReturnType<typeof mock.clock>
+  /** What project-glance published, or undefined for no file. */
+  project?: string
 }
 
 const world = (on: On): World => {
@@ -95,7 +97,15 @@ const world = (on: On): World => {
     return { value: (name === 'XDG_RUNTIME_DIR' ? RUNTIME : name === 'HERDR_PANE_ID' ? 'w1:p1' : undefined) as never }
   })
   w.clock = mock.clock(on, { now: 1_800_000_000_000 })
-  on('fs.read', () => ({ value: '{"name":"ide","version":"9.8.7"}' as never }))
+  on('fs.read', (_, e) => {
+    if (String((e as { path: string }).path).endsWith('/project.json')) {
+      if (w.project === undefined) throw new Error('ENOENT')
+
+      return { value: w.project as never }
+    }
+
+    return { value: '{"name":"ide","version":"9.8.7"}' as never }
+  })
   on('fs.exists', (_, e) => ({
     value: (w.isMerging && String((e as { path: string }).path).endsWith('MERGE_HEAD')) as never,
   }))
@@ -237,13 +247,13 @@ test('each tab draws (and arms) only its keys', async ($, on) => {
   expect(await legend(ui)).not.toContain('continue')
   expect(await legend(ui)).not.toContain('abort')
 
-  // 5–9 are no Button's hotkey; the old chords (alt+c, …) are no Button's action.
+  // 6–9 are no Button's hotkey (5 is the Projeto tab); the old chords (alt+c, …) are no Button's action.
   const buttons = await ui.findAll({ type: 'Button' })
   // Only a trap (a no-op that keeps the key in the pane) holds them.
   const hotkeys = buttons
     .filter(one => !(one.key ?? '').startsWith('trap-'))
     .map(one => (one.props as { hotkey?: string }).hotkey)
-  for (const key of ['5', '6', '7', '8', '9', 'x']) {
+  for (const key of ['6', '7', '8', '9', 'x']) {
     expect(hotkeys).not.toContain(key)
     expect(buttons.some(one => one.key === `trap-${key}`)).toBe(true)
   }
@@ -255,6 +265,7 @@ test('each tab draws (and arms) only its keys', async ($, on) => {
     'app:toggleDiffPreSession',
     'app:toggleReplTab',
     'diff:previousSource',
+    'modelPicker:decreaseEffort',
   ])
   await ui.unmount()
 })
@@ -530,4 +541,31 @@ test('- closes the pane into a row above the prompt; the row reopens it focused'
   const after = await bandOf($)
   expect(await after.find({ key: 'reopen' })).toBeUndefined()
   await after.unmount()
+})
+
+// ── Projeto: what project-glance publishes ──────────────────────────────────
+
+test('Projeto shows what project-glance published, and says so without it', async ($, on) => {
+  const w = world(on)
+  const ui = await start($, w, true)
+
+  await ui.press({ key: 'tab-project' })
+  expect(await ui.find({ type: 'Text', text: /project-glance/ })).toBeDefined()
+
+  w.project = JSON.stringify({
+    name: 'acme', root: '/repo', version: '1.4.2', isRepo: true, branch: 'main', isDetached: false,
+    hasUpstream: true, ahead: 2, behind: 0, staged: 1, modified: 0, untracked: 0, conflicts: 0, stashes: 0,
+    remote: 'acme/acme', commit: { hash: '96206aa', subject: 'feat: glance', age: '5d' },
+    langs: [{ name: 'TypeScript', share: 0.9, color: '#3178c6' }, { name: 'CSS', share: 0.1, color: '#8a5cf6' }],
+    stack: ['React', 'pnpm'], at: 1,
+  })
+  await ui.press({ key: 'refresh' })
+  await ui.unmount()
+  const again = await $.ui.mount(pane(true))
+  expect((await again.find({ key: 'tabs' }))?.text).toContain('Projeto')
+  expect(await again.find({ type: 'Text', text: /acme/ })).toBeDefined()
+  expect(await again.find({ type: 'Text', text: /1 staged/ })).toBeDefined()
+  expect(await again.find({ type: 'Text', text: /TypeScript/ })).toBeDefined()
+  expect(await again.find({ type: 'Text', text: /React · pnpm/ })).toBeDefined()
+  await again.unmount()
 })
