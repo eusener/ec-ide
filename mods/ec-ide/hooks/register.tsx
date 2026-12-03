@@ -20,6 +20,7 @@ import { commonKeys, cursorFile } from './pane/cursor.js'
 import { filterOf } from './pane/filter.js'
 import { filesTab } from './pane/files.js'
 import { diffTab } from './pane/diff.js'
+import { treesTab } from './pane/trees.js'
 import type { KeyDef } from './pane/cursor.js'
 import {
   MODE_POLL_MS,
@@ -345,97 +346,6 @@ export const register: Register = on => {
 
     // ── Filter (Files: this folder; Diffs: the paths) ──
     const { holds, openFilter, line: filterLine } = filterOf($, ctx)
-
-    const addWorktree = (typed: string) =>
-      busy($, 'criando worktree…', async () => {
-        const branch = typed.trim()
-        const main = state.worktrees.find(tree => tree.isMain)?.path ?? state.root
-
-        if (branch === '') {
-          return
-        }
-        await backToCode('tree-focus')
-        const added = await ops.addWorktree(gitIn($, state.root), { main, branch })
-
-        if (added.kind === 'invalid') {
-          $.ui.toast(`${ICON.warn} "${branch}" não é um nome de branch válido`)
-        } else if (added.kind === 'failed') {
-          fail($, 'worktree', added.ran)
-        } else {
-          $.ui.toast(`${ICON.trees} worktree criada em ${added.target}`)
-        }
-      })
-
-    const treesTab = () => {
-      if (!state.isRepo) {
-        return noRepo
-      }
-      const newTree = () => void focusField($, 'tree-new')
-      tabKey('create', 'n', 'nova worktree', newTree)
-      tabKey('insert', 'i', 'campo', newTree)
-      // Two presses: the first arms (the label asks), the second removes.
-      const remove = (tree: Worktree) => async () => {
-        if (chosen.armed !== tree.path) {
-          await patch($, { armed: tree.path })
-
-          return
-        }
-        await busy($, 'removendo worktree…', async () => {
-          await patch($, { armed: '' })
-          // No --force: git refuses a worktree that holds work.
-          const removed = await ops.removeWorktree(gitIn($, state.root), tree.path)
-
-          if (!fail($, 'worktree', removed)) {
-            $.ui.toast(`${ICON.trash} worktree removida`)
-          }
-        })
-      }
-      // z acts on the worktree under the cursor; the main one has no row to remove.
-      const underCursor = state.worktrees.find(tree => chosen.cursor === `rm:${tree.path}`)
-      if (underCursor !== undefined) {
-        tabKey('remove', 'z', chosen.armed === underCursor.path ? 'remover? z de novo' : 'remover', remove(underCursor))
-      }
-      const others = state.worktrees.filter(tree => !tree.isMain)
-
-      return (
-        <Box flexDirection="column">
-          {state.worktrees.map(tree => (
-            <Box key={`tree:${tree.path}`} flexDirection="column" marginBottom={1}>
-              <Box flexDirection="row" justifyContent="space-between">
-                <Text color={tree.isCurrent ? TONE.ok : TONE.git} bold wrap="truncate-end">
-                  {tree.isCurrent ? ICON.check : ICON.trees} {tree.branch}
-                  {tree.isMain ? ' (principal)' : ''}
-                </Text>
-                {!tree.isMain && !tree.isCurrent && (
-                  <Button key={`rm:${tree.path}`} plain onPress={act(`rm:${tree.path}`, remove(tree))}>
-                    {sel(`rm:${tree.path}`)}
-                    <Text color={TONE.bad} bold={chosen.armed === tree.path}>
-                      {ICON.trash}
-                      {chosen.armed === tree.path ? ' remover? z de novo' : ''}
-                    </Text>
-                  </Button>
-                )}
-              </Box>
-              <Text color={TONE.dim} wrap="truncate-start">
-                {tree.path}
-              </Text>
-            </Box>
-          ))}
-          {others.length === 0 && empty('Nenhuma worktree além da principal.', 'n', 'nova worktree')}
-          <Button key="tree-focus" plain onPress={newTree}>
-            <Text color={TONE.brand}>{ICON.plus} nova worktree</Text>
-          </Button>
-          <Input
-            key="tree-new"
-            placeholder="nome do branch"
-            submitLabel="criar"
-            onSubmit={value => {
-              void addWorktree(value)
-            }}
-          />
-        </Box>
-      )
-    }
 
     const gitTab = () => {
       if (!state.isRepo) {
@@ -867,7 +777,7 @@ export const register: Register = on => {
         : chosen.tab === 'diff'
           ? diffTab($, ctx)
           : chosen.tab === 'trees'
-            ? treesTab()
+            ? treesTab($, ctx)
             : chosen.tab === 'project'
               ? drawProjectTab({ Box, Text, empty }, info, width)
               : gitTab()
