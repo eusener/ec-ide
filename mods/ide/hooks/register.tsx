@@ -1772,7 +1772,7 @@ export const register: Register = on => {
     // ── Help (0): every key of the mod, grouped, in place of the body ──
     const helpLine = (key: string, words: string, id: string) => (
       <Text key={id} wrap="truncate-end">
-        <Text color={TONE.brand}>{key.padEnd(8)}</Text>
+        <Text color={TONE.brand}>{`${key} `.padEnd(8)}</Text>
         <Text color={TONE.fg}>{words}</Text>
       </Text>
     )
