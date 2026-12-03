@@ -18,6 +18,7 @@ import { drawProjectTab } from './project/tab.js'
 import { FILE_ICONS, ICON } from './icons.js'
 import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
+import { ENTER_ACTION, ENTER_CHORD, OTHER_TABS, RUN_CHORDS, RUN_TABS, TABS, TAB_DIGITS, labelsOf } from './tabs.js'
 import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
 
@@ -682,10 +683,10 @@ export const register: Register = on => {
     if (!(await read($, closedAtom))) {
       return (
         <Box width={0} height={0} overflow="hidden">
-          <Button key="enter-hidden" plain action={'diff:previousSource'} onPress={() => openPane($, true)}>
+          <Button key="enter-hidden" plain action={ENTER_ACTION} onPress={() => openPane($, true)}>
             <Text> </Text>
           </Button>
-          {([['files', 'app:toggleDiffNoiseFilter'], ['diff', 'app:toggleDiffPreSession'], ['trees', 'app:cycleDiffBase'], ['git', 'app:toggleReplTab'], ['project', 'modelPicker:decreaseEffort']] as const).map(([tab, action]) => (
+          {TABS.map(({ tab, action }) => (
             <Button key={`tab-hidden-${tab}`} plain action={action} onPress={() => showTab($, tab)}>
               <Text> </Text>
             </Button>
@@ -696,11 +697,11 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row" height={1} overflow="hidden">
-        <Button key="reopen" plain action={'diff:previousSource'} onPress={() => openPane($, true)}>
+        <Button key="reopen" plain action={ENTER_ACTION} onPress={() => openPane($, true)}>
           <Text color={TONE.dim}>── </Text>
           <Text color={TONE.brand}>{TITLE} </Text>
           <Text color={TONE.dim}>[+] </Text>
-          <Text color={TONE.brand}>ctrl+x 0</Text>
+          <Text color={TONE.brand}>{ENTER_CHORD}</Text>
           <Text color={TONE.dim}> abre</Text>
         </Button>
       </Box>
@@ -774,17 +775,8 @@ export const register: Register = on => {
       await syncMode($)
     }
 
-    // A mod has no key of its own from the prompt: each tab borrows an engine
-    // action the person binds to ctrl+x 1..4 in ~/.claude/keybindings.json. The
-    // chord of a hidden tab switches and keeps the mode; of the tab on show,
-    // it enters CODE.
-    const TABS: readonly (readonly [Tab, string, string])[] = [
-      ['files', 'Arquivos', 'app:toggleDiffNoiseFilter'],
-      ['diff', 'Diffs', 'app:toggleDiffPreSession'],
-      ['trees', 'Trees', 'app:cycleDiffBase'],
-      ['git', 'Git', 'app:toggleReplTab'],
-      ['project', 'Projeto', 'modelPicker:decreaseEffort'],
-    ]
+    // The chord of a hidden tab switches and keeps the mode; of the tab on
+    // show, it enters CODE (tabs.ts).
     const setTab = async (tab: Tab) => {
       if (chosen.tab === tab && !isFocused) {
         await enter()
@@ -815,8 +807,8 @@ export const register: Register = on => {
     const header = (
       <Box flexDirection="column">
         <Box key="header" flexDirection="row" height={1} overflow="hidden">
-          {/* ctrl+x 0 borrows diff:previousSource: from the prompt, it enters CODE. */}
-          <Button key="brand" plain action="diff:previousSource" onPress={enter}>
+          {/* ctrl+x 0 borrows ENTER_ACTION: from the prompt, it enters CODE. */}
+          <Button key="brand" plain action={ENTER_ACTION} onPress={enter}>
             <Text wrap="truncate-end">{head.slice(0, -1).map(seg => segText(seg))}</Text>
           </Button>
           {/* The rule gives way first: the chip and refresh stay at the right edge. */}
@@ -837,7 +829,7 @@ export const register: Register = on => {
           </Box>
         </Box>
         <Box key="tabs" flexDirection="row" columnGap={1} height={1} overflow="hidden">
-          {TABS.map(([tab, label, action], index) => (
+          {TABS.map(({ tab, label, action }, index) => (
             <Button key={`tab-${tab}`} plain hotkey={hk(String(index + 1))} action={action} onPress={() => setTab(tab)}>
               {segText(tabSeg(index + 1, label, chosen.tab === tab))}
             </Button>
@@ -1750,7 +1742,7 @@ export const register: Register = on => {
         {helpLine('l', 'aciona a linha do cursor', 'h-l')}
         {helpLine('h', 'volta um nível (pasta acima, sai do diff)', 'h-h')}
         {helpLine('g', 'alterna entre a primeira e a última linha', 'h-g')}
-        {helpLine('1-5', 'Arquivos · Diffs · Trees · Git · Projeto', 'h-tabs')}
+        {helpLine(TAB_DIGITS, labelsOf(TABS), 'h-tabs')}
         {helpLine('r', 'atualiza', 'h-r')}
         {helpLine('0', 'abre e fecha esta ajuda', 'h-0')}
         {helpLine('-', 'recolhe o painel numa linha acima do prompt', 'h-collapse')}
@@ -1767,9 +1759,9 @@ export const register: Register = on => {
             Pelo prompt
           </Text>
         </Box>
-        {helpLine('ctrl+x 0', 'entra no CODE', 'h-enter')}
-        {helpLine('ctrl+x 1-4', 'Arquivos · Diffs · Trees · Git (a aba à mostra entra no CODE)', 'h-chords')}
-        {helpLine('ctrl+x 8', 'Projeto', 'h-chord-project')}
+        {helpLine(ENTER_CHORD, 'entra no CODE', 'h-enter')}
+        {helpLine(RUN_CHORDS, `${labelsOf(RUN_TABS)} (a aba à mostra entra no CODE)`, 'h-chords')}
+        {OTHER_TABS.map(def => helpLine(def.chord, def.label, `h-chord-${def.tab}`))}
       </Box>
     )
 
@@ -1810,9 +1802,9 @@ export const register: Register = on => {
           <Box key="keys" flexDirection="row" height={1} overflow="hidden">
             <Button key="key-enter" plain onPress={enter}>
               <Text wrap="truncate-end">
-                <Text color={TONE.brand}>ctrl+x 0</Text>
+                <Text color={TONE.brand}>{ENTER_CHORD}</Text>
                 <Text color={TONE.dim}> entrar · </Text>
-                <Text color={TONE.brand}>ctrl+x 1-4</Text>
+                <Text color={TONE.brand}>{RUN_CHORDS}</Text>
                 <Text color={TONE.dim}> abas</Text>
               </Text>
             </Button>
