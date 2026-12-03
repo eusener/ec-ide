@@ -1,6 +1,6 @@
 // ui-kit.ts: as cores, os glifos e os pedaços de desenho comuns aos mods
 // project-glance, claude-ide e claude-spec.
-// Origem: claude-project-glance/hooks/ui-kit.ts. As cópias em claude-ide e
+// Origem: claude-project-glance/mods/project-glance/hooks/ui-kit.ts. As cópias em claude-ide e
 // claude-spec são idênticas byte a byte (o release de cada um confere);
 // edite só a origem e copie.
 
