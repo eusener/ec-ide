@@ -47,8 +47,14 @@ type World = {
   opened: { focus?: boolean }[]
   isFocused: boolean
   clock: ReturnType<typeof mock.clock>
-  /** What project-glance published, or undefined for no file. */
+  /** A stale project.json left by project-glance, or undefined for none. */
   project?: string
+  /** The last commit as the collector's `git log -1` prints it. */
+  log: string
+  /** Every command.register the mod made. */
+  commands: string[]
+  /** session.cwd fails, so nothing of the project can be read. */
+  isCwdBroken?: boolean
 }
 
 const world = (on: On): World => {
@@ -69,9 +75,16 @@ const world = (on: On): World => {
     opened: [],
     isFocused: false,
     clock: undefined as never,
+    log: '96206aa\t1800000000\tfeat: glance\n',
+    commands: [],
   }
 
-  on('command.register', () => ({ value: { command: 'sidebar' } }))
+  on('command.register', (_, e) => {
+    const name = String((e as { name: string }).name)
+    w.commands.push(name)
+
+    return { value: { command: name } }
+  })
   on('ui.open', (_, e) => {
     w.opened.push(e as { focus?: boolean })
     if ((e as { focus?: boolean }).focus === true) w.isFocused = true
@@ -89,7 +102,11 @@ const world = (on: On): World => {
   })
   on('theme.set', () => ({ value: { isDrawn: false, reason: 'no-surface' } as never }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.cwd', () => ({ value: '/repo' }))
+  on('session.cwd', () => {
+    if (w.isCwdBroken === true) throw new Error('no cwd')
+
+    return { value: '/repo' }
+  })
   on('session.id', () => ({ value: 'sess-1' }))
   on('env.get', (_, e) => {
     const name = (e as { name?: string }).name
@@ -127,7 +144,16 @@ const world = (on: On): World => {
         return { value: { exitCode: 128, stdout: '', stderr: 'fatal: not a git repository' } as never }
       }
     }
-    const stdout = line.includes('--git-path')
+    const stdout = line.includes('--porcelain=v2')
+      ? ['# branch.oid abc', '# branch.head main', '# branch.upstream origin/main', '# branch.ab +2 -0',
+          '1 M. N... 100644 100644 100644 a b src/app.ts'].join('\n')
+      : line.startsWith('git log -1')
+        ? w.log
+        : line.includes('ls-files')
+          ? '9000 src/app.ts\n1000 src/style.css\n'
+          : line.includes('remote get-url')
+            ? 'git@github.com:acme/acme.git\n'
+            : line.includes('--git-path')
       ? ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD'].map(mark => `.git/${mark}`).join('\n')
       : line.includes('rev-parse')
         ? '/repo\n'
@@ -543,29 +569,72 @@ test('- closes the pane into a row above the prompt; the row reopens it focused'
   await after.unmount()
 })
 
-// ── Projeto: what project-glance publishes ──────────────────────────────────
+// ── Projeto: read by the ide itself (project/collect.ts) ────────────────────
 
-test('Projeto shows what project-glance published, and says so without it', async ($, on) => {
+const lsFiles = (w: World) => w.ran.filter(argv => argv.includes('ls-files')).length
+
+const projeto = async ($: Engine) =>
+  (await $.command.run({ command: 'projeto', args: '' } as Parameters<typeof $.command.run>[0])).text ?? ''
+
+test('Projeto: the ide alone reads the project; a stale project.json is ignored', async ($, on) => {
   const w = world(on)
+  w.project = JSON.stringify({ name: 'velho', root: '/old', isRepo: false, langs: [], stack: [] })
+  w.entries.push({ name: 'package.json', kind: 'file' })
   const ui = await start($, w, true)
 
   await ui.press({ key: 'tab-project' })
-  expect(await ui.find({ type: 'Text', text: /project-glance/ })).toBeDefined()
-
-  w.project = JSON.stringify({
-    name: 'acme', root: '/repo', version: '1.4.2', isRepo: true, branch: 'main', isDetached: false,
-    hasUpstream: true, ahead: 2, behind: 0, staged: 1, modified: 0, untracked: 0, conflicts: 0, stashes: 0,
-    remote: 'acme/acme', commit: { hash: '96206aa', subject: 'feat: glance', age: '5d' },
-    langs: [{ name: 'TypeScript', share: 0.9, color: '#3178c6' }, { name: 'CSS', share: 0.1, color: '#8a5cf6' }],
-    stack: ['React', 'pnpm'], at: 1,
-  })
-  await ui.press({ key: 'refresh' })
   await ui.unmount()
-  const again = await $.ui.mount(pane(true))
-  expect((await again.find({ key: 'tabs' }))?.text).toContain('Projeto')
-  expect(await again.find({ type: 'Text', text: /acme/ })).toBeDefined()
-  expect(await again.find({ type: 'Text', text: /1 staged/ })).toBeDefined()
-  expect(await again.find({ type: 'Text', text: /TypeScript/ })).toBeDefined()
-  expect(await again.find({ type: 'Text', text: /React · pnpm/ })).toBeDefined()
-  await again.unmount()
+  const tab = await $.ui.mount(pane(true))
+  expect((await tab.find({ key: 'tabs' }))?.text).toContain('Projeto')
+  expect(await tab.find({ type: 'Text', text: /repo v9\.8\.7/ })).toBeDefined()
+  expect(await tab.find({ type: 'Text', text: /1 staged/ })).toBeDefined()
+  expect(await tab.find({ type: 'Text', text: /TypeScript/ })).toBeDefined()
+  expect(await tab.find({ type: 'Text', text: /acme\/acme/ })).toBeDefined()
+  expect(await tab.find({ type: 'Text', text: /velho|project-glance/ })).toBeUndefined()
+  await tab.unmount()
+})
+
+test('Projeto: a turn that commits shows the new commit; r and every 20 s read again', async ($, on) => {
+  const w = world(on)
+  on('turn.complete', (_, e) => ({ text: (e as { answer: string }).answer }))
+  const ui = await start($, w, true)
+  await ui.press({ key: 'tab-project' })
+  await ui.unmount()
+
+  w.log = '1234567\t1800000000\tfix: novo commit\n'
+  await $.turn.complete({ turnId: 't1', answer: 'feito', durationMs: 1, isAborted: false, reason: 'answer' } as never)
+  const shown = await $.ui.mount(pane(true))
+  expect(await shown.find({ type: 'Text', text: /novo commit/ })).toBeDefined()
+
+  const before = lsFiles(w)
+  await shown.press({ key: 'refresh' })
+  expect(lsFiles(w)).toBe(before + 1)
+  await w.clock.advance(20_000)
+  expect(lsFiles(w)).toBeGreaterThan(before + 1)
+  await shown.unmount()
+})
+
+test('/projeto: waits for the first read, with the pane collapsed too', async ($, on) => {
+  const w = world(on)
+  w.entries.push({ name: 'package.json', kind: 'file' })
+  await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
+  expect(w.commands).toContain('projeto')
+
+  const text = await projeto($)
+  expect(text).toContain('repo v9.8.7 — /repo')
+  expect(text).toContain('último commit: 96206aa feat: glance')
+  expect(text).toContain('stack:')
+
+  const ui = await $.ui.mount(pane(true))
+  await ui.press({ key: 'brand' })
+  await ui.press({ key: 'key-collapse' })
+  await ui.unmount()
+  expect(await projeto($)).toContain('repo v9.8.7')
+})
+
+test('/projeto with nothing read: says it could not', async ($, on) => {
+  world(on).isCwdBroken = true
+  await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
+
+  expect(await projeto($)).toBe('Não consegui ler o projeto.')
 })

@@ -90,11 +90,11 @@ export type ThemeInfo = {
   palette: Palette
 }
 
-/**
- * What the project-glance mod read of the project, from the file it publishes
- * in the session's mode folder (ui-kit `GLANCE_FILE`); `at` is when it wrote it.
- */
-export type ProjectInfo = {
+/** One language of the project and its share of the tracked bytes. */
+export type OverviewLang = { name: string; share: number; color: string }
+
+/** What the Projeto tab shows, as the collector last read it. */
+export type Overview = {
   name: string
   root: string
   version?: string
@@ -111,13 +111,12 @@ export type ProjectInfo = {
   stashes: number
   remote?: string
   commit?: { hash: string; subject: string; age: string }
-  langs: { name: string; share: number; color: string }[]
+  langs: OverviewLang[]
   stack: string[]
-  at: number
 }
 
 declare module 'claude-code' {
   interface PluginState {
-    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean>; project: Shaped<ProjectInfo | null> }
+    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean>; overview: Shaped<Overview | null> }
   }
 }

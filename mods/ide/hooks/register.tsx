@@ -6,14 +6,16 @@ import type {
   Entry,
   ModeName,
   Operation,
-  ProjectInfo,
+  Overview,
   Repo,
   Tab,
   View,
   Worktree,
 } from '../types'
 import { NEON_THEME, currentGeneration, loadTheme, lookOf } from './omarchy-theme.js'
-import { GLANCE_FILE, ICON as KIT, MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
+import { OVERVIEW_MS, readOverview, summary } from './project/collect.js'
+import { drawProjectTab } from './project/tab.js'
+import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
 
 type Engine = EngineInterface
@@ -134,9 +136,9 @@ const repo = atom({ plugin: 'ide', key: 'repo' } as const, EMPTY_REPO, {
 const modeAtom = atom({ plugin: 'ide', key: 'mode' } as const, 'normal' as ModeName, { shape: 'mode-1' })
 // True after [-], `-` or the command closed the pane: a row above the prompt offers the way back.
 const closedAtom = atom({ plugin: 'ide', key: 'closed' } as const, false, { shape: 'closed-1' })
-// What project-glance published of the project, for the Projeto tab; null without it.
-const project = atom({ plugin: 'ide', key: 'project' } as const, null as ProjectInfo | null, {
-  shape: 'project-1',
+// What project/collect.ts last read of the project, for the Projeto tab and /projeto.
+const overview = atom({ plugin: 'ide', key: 'overview' } as const, null as Overview | null, {
+  shape: 'overview-1',
 })
 const theme = atom({ plugin: 'ide', key: 'theme' } as const, NEON_THEME, {
   shape: 'theme-1',
@@ -335,25 +337,16 @@ const listEntries = async ($: Engine, folder: string): Promise<Entry[]> => {
   }
 }
 
-let projectPath: string | undefined
-
-/** Reads what project-glance published (ui-kit); writes the atom only when it changed. */
-const readProject = async ($: Engine): Promise<void> => {
-  let told: ProjectInfo | null = null
+/** Reads the project (collect.ts) and writes the atom only when it changed. */
+async function refreshOverview($: Engine): Promise<void> {
   try {
-    projectPath ??= `${modeDir(await $.env.get('XDG_RUNTIME_DIR'), await $.session.id())}/${GLANCE_FILE}`
-    const parsed: unknown = JSON.parse(await $.fs.read(projectPath))
-    const one = parsed as Partial<Record<keyof ProjectInfo, unknown>> | null
-    if (typeof one?.name === 'string' && Array.isArray(one.langs) && Array.isArray(one.stack)) {
-      told = parsed as ProjectInfo
+    const next = await readOverview($)
+
+    if (JSON.stringify(next) !== JSON.stringify(await read($, overview))) {
+      await update($, overview, () => next)
     }
-  } catch {
-    // No file yet, or no project-glance: the tab says so.
-  }
-  // `at` changes at every write: compare without it, so an idle project draws nothing new.
-  const strip = (info: ProjectInfo | null) => (info === null ? 'null' : JSON.stringify({ ...info, at: 0 }))
-  if (strip(told) !== strip(await read($, project))) {
-    await update($, project, () => told)
+  } catch (error) {
+    $.ui.log(`${PLUGIN}: overview: ${String(error)}`, { to: 'debug' })
   }
 }
 
@@ -428,7 +421,6 @@ const refreshOnce = async ($: Engine): Promise<void> => {
       )
     }
     fresh.entries = await listEntries($, join(root, chosen.dir))
-    await readProject($)
     const before = JSON.stringify(await read($, repo))
 
     if (JSON.stringify(fresh) !== before) {
@@ -670,6 +662,10 @@ export const register: Register = on => {
       name: 'sidebar',
       description: 'Abre ou fecha a coluna lateral (arquivos, diffs, worktrees, git)',
     })
+    await $.command.register({
+      name: 'projeto',
+      description: 'Atualiza e resume os detalhes do projeto atual (git, linguagens, stack)',
+    })
 
     // Desktop and mobile paint the look; the terminal gets the theme's colors
     // from the pane and the status line below.
@@ -695,6 +691,8 @@ export const register: Register = on => {
       await openPane($)
     })()
     $.clock.every(REFRESH_MS, () => void refresh($))
+    void refreshOverview($)
+    $.clock.every(OVERVIEW_MS, () => void refreshOverview($))
 
     return next(e)
   })
@@ -718,6 +716,29 @@ export const register: Register = on => {
 
     return moved
   }).catch(($, e, next) => next(e))
+
+  // The project's overview (Projeto tab, /projeto): read again at a turn's end
+  // and in a new folder, besides the clock and the refresh button.
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    await refreshOverview($)
+
+    return done
+  })
+
+  on('classic.CwdChanged', async ($, e, next) => {
+    const done = await next(e)
+    await refreshOverview($)
+
+    return done
+  })
+
+  on('command.run', { command: 'projeto' }, async $ => {
+    await refreshOverview($)
+    const told = await read($, overview)
+
+    return { text: told === null ? 'Não consegui ler o projeto.' : summary(told) }
+  })
 
   on('command.run', { command: 'sidebar' }, async $ => {
     const isOpen = (await $.ui.panes()).some(pane => pane.id === PANE)
@@ -800,7 +821,7 @@ export const register: Register = on => {
     const { Box, Text, Button, Input, Code } = $.ui.resolve(e)
     const chosen = await read($, view)
     const state = await read($, repo)
-    const info = await read($, project)
+    const info = await read($, overview)
     const version = await readVersion($)
     const width = Math.max(20, e.props.bodyColumns)
     const byPath = new Map(state.changes.map(change => [change.path, change]))
@@ -894,7 +915,7 @@ export const register: Register = on => {
             {modeChip !== undefined && <Text> </Text>}
             {modeChip !== undefined && segText(modeChip, 'mode-chip')}
             <Text> </Text>
-            <Button key="refresh" plain hotkey={hk('r')} onPress={() => refresh($)}>
+            <Button key="refresh" plain hotkey={hk('r')} onPress={() => Promise.all([refresh($), refreshOverview($)])}>
               <Text color={TONE.brand}>{ICON.refresh}</Text>
             </Button>
             <Text> </Text>
@@ -1334,124 +1355,6 @@ export const register: Register = on => {
           />
         </Box>
       )
-    }
-
-    // ── Projeto: what project-glance read, drawn here so the column keeps one pane ──
-    const projectTab = () => {
-      const g = info
-      if (g === null) {
-        return empty('Sem dados do projeto. Instale o project-glance (eusener/claude-project-glance) ou espere a primeira leitura.')
-      }
-      const row = (key: string, content: unknown) => (
-        <Box key={key} height={1} overflow="hidden">
-          <Text wrap="truncate-end">{content as never}</Text>
-        </Box>
-      )
-      const section = (label: string) => (
-        <Box key={`section-${label}`} marginTop={1} height={1} overflow="hidden">
-          <Text wrap="clip">
-            <Text color={TONE.dim}>{`── ${label} ${'─'.repeat(Math.max(0, width - label.length - 4))}`}</Text>
-          </Text>
-        </Box>
-      )
-      const lines: unknown[] = [
-        row('p-identity', (
-          <Text>
-            <Text color={TONE.brand}>{`${KIT.identity} `}</Text>
-            <Text bold>{g.name}</Text>
-            {g.version !== undefined && <Text color={TONE.dim}>{` v${g.version}`}</Text>}
-          </Text>
-        )),
-        row('p-root', <Text color={TONE.dim}>{`  ${g.root}`}</Text>),
-      ]
-      if (g.remote !== undefined) {
-        lines.push(row('p-remote', <Text color={TONE.dim}>{`${KIT.remote} ${g.remote}`}</Text>))
-      }
-      lines.push(section('git'))
-      if (!g.isRepo) {
-        lines.push(row('p-nogit', <Text color={TONE.dim}>sem git nesta pasta</Text>))
-      } else {
-        lines.push(row('p-branch', (
-          <Text>
-            <Text color={TONE.git}>{`${KIT.branch} `}</Text>
-            <Text bold>{g.branch ?? 'HEAD'}</Text>
-            {g.isDetached && <Text color={TONE.warn}> destacado</Text>}
-            {g.hasUpstream && g.ahead > 0 && <Text color={TONE.ok}>{` ↑${g.ahead}`}</Text>}
-            {g.hasUpstream && g.behind > 0 && <Text color={TONE.warn}>{` ↓${g.behind}`}</Text>}
-            {!g.hasUpstream && <Text color={TONE.dim}> local</Text>}
-          </Text>
-        )))
-        const counts: (readonly [number, string, string, string])[] = [
-          [g.conflicts, '✕', 'conflitos', TONE.bad],
-          [g.staged, '●', 'staged', TONE.ok],
-          [g.modified, 'Δ', 'modificados', TONE.warn],
-          [g.untracked, '?', 'novos', TONE.dim],
-          [g.stashes, '≡', 'stash', TONE.link],
-        ]
-        if (g.staged + g.modified + g.untracked + g.conflicts === 0) {
-          lines.push(row('p-clean', <Text color={TONE.ok}>✓ limpo</Text>))
-        }
-        for (const [n, mark, label, color] of counts.filter(([n]) => n > 0)) {
-          lines.push(row(`p-count-${label}`, (
-            <Text>
-              <Text color={color}>{`${mark} `}</Text>
-              {`${n} `}
-              <Text color={TONE.dim}>{label}</Text>
-            </Text>
-          )))
-        }
-        if (g.commit !== undefined) {
-          lines.push(row('p-commit', (
-            <Text>
-              <Text color={TONE.link}>{`${KIT.commit} `}</Text>
-              <Text color={TONE.dim}>{`${g.commit.hash} · ${g.commit.age}`}</Text>
-            </Text>
-          )))
-          lines.push(
-            <Box key="p-subject" paddingLeft={2}>
-              <Text wrap="wrap">{g.commit.subject}</Text>
-            </Box>,
-          )
-        }
-      }
-      lines.push(section('linguagens'))
-      if (g.langs.length === 0) {
-        lines.push(row('p-nolangs', <Text color={TONE.dim}>sem código detectado</Text>))
-      } else {
-        let used = 0
-        const bar = g.langs.map((lang, i) => {
-          const n = i === g.langs.length - 1 ? width - used : Math.round(lang.share * width)
-          const take = Math.max(0, Math.min(n, width - used))
-          used += take
-
-          return <Text key={`p-bar-${lang.name}`} color={lang.color}>{'━'.repeat(take)}</Text>
-        })
-        lines.push(row('p-bar', bar))
-        for (const lang of g.langs) {
-          const pct = `${Math.round(lang.share * 100)}%`
-          const room = Math.max(1, width - 2 - pct.length)
-          lines.push(row(`p-lang-${lang.name}`, (
-            <Text>
-              <Text color={lang.color}>●</Text>
-              {` ${lang.name.slice(0, room - 1).padEnd(room)}`}
-              <Text color={TONE.dim}>{pct}</Text>
-            </Text>
-          )))
-        }
-      }
-      if (g.stack.length > 0) {
-        lines.push(section('stack'))
-        lines.push(
-          <Box key="p-stack">
-            <Text wrap="wrap">
-              <Text color={TONE.note}>{`${KIT.stack} `}</Text>
-              {g.stack.join(' · ')}
-            </Text>
-          </Box>,
-        )
-      }
-
-      return <Box flexDirection="column">{lines as never}</Box>
     }
 
     const gitTab = () => {
@@ -1903,7 +1806,7 @@ export const register: Register = on => {
           : chosen.tab === 'trees'
             ? treesTab()
             : chosen.tab === 'project'
-              ? projectTab()
+              ? drawProjectTab({ Box, Text, empty }, info, width)
               : gitTab()
 
     // ── Keymap ──

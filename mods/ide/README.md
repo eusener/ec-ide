@@ -1,6 +1,6 @@
 # claude-ide
 
-Coluna lateral com cinco abas (arquivos, diffs, worktrees, git e projeto), nas cores da faixa do project-glance e com teclado modal no estilo vim.
+Coluna lateral com cinco abas (arquivos, diffs, worktrees, git e projeto), nas cores comuns aos mods e com teclado modal no estilo vim.
 
 <p>
   <img src="../../docs/screenshots/ide-code-files.png" alt="CODE, aba Arquivos" width="420">
@@ -13,7 +13,7 @@ A primeira linha é a régua `── claude-ide v<versão> ───`, com a eti
 - O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] ctrl+x 0 abre` acima do prompt traz a coluna de volta, com um clique ou `ctrl+x 0`, na mesma aba e com o mesmo cursor.
 - Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
-- A aba Projeto (`5`, ou `ctrl+x 8` pelo prompt) mostra o que o [project-glance](https://github.com/eusener/claude-project-glance) lê do projeto: nome, versão, remoto, git, linguagens e stack. O glance grava esses dados em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/project.json` e o ide os lê a cada atualização; sem o glance instalado, a aba diz como instalá-lo.
+- A aba Projeto (`5`, ou `ctrl+x 8` pelo prompt) mostra o projeto em que a sessão está: nome, versão, remoto, git, último commit, linguagens e stack. O próprio ide lê esses dados (`hooks/project/collect.ts`) ao iniciar a sessão, no fim de cada turno, ao mudar de diretório, a cada 20 s e no botão de atualizar. `/projeto` imprime o mesmo resumo no chat. Antes da 0.7.0 isso era do plugin project-glance, que pode ser desinstalado.
 - A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
 - Sem git, ou fora de um repositório, as abas dizem a causa e o que fazer (instalar o git; `git init`).
 
@@ -30,7 +30,7 @@ Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `
 
 ## Cores
 
-A coluna e a linha de status pintam só com os nomes de cor do tema do Claude Code (`claude`, `subtle`, `text`, `success`, `warning`, `error`) e os três acentos da faixa do project-glance (roxo para git e branch, azul para links, âmbar para avisos), definidos em `hooks/ui-kit.ts`. Esse arquivo é uma cópia idêntica do que está em `claude-project-glance/mods/project-glance/hooks/ui-kit.ts`, e o `scripts/release.sh` confere a cópia antes de publicar.
+A coluna e a linha de status pintam só com os nomes de cor do tema do Claude Code (`claude`, `subtle`, `text`, `success`, `warning`, `error`) e os três acentos comuns aos mods (roxo para git e branch, azul para links, âmbar para avisos), definidos em `hooks/ui-kit.ts`. Esse arquivo é uma cópia idêntica do que está em `claude-project-glance/mods/project-glance/hooks/ui-kit.ts`, e o `scripts/release.sh` confere a cópia antes de publicar.
 
 O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`), conferindo `theme.generation` a cada 2 segundos. Isso muda o tema global, não as cores fixas da coluna.
 
@@ -40,7 +40,7 @@ O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`),
 - **CODE**: a coluna tem o teclado. As teclas soltas agem nela e não vão para o prompt. `esc` volta ao NORMAL.
 - **INSERT**: um campo da coluna tem o teclado (mensagem do commit, nova worktree, filtro). Nenhuma tecla do mapa age. Enter confirma e volta ao CODE; `esc` vai ao prompt sem perder o texto.
 
-O modo aparece na régua da coluna, na linha de status (`CODE · ide`, `INSERT · ide`; nada em NORMAL) e no chip da faixa do project-glance. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ide.mode`.
+O modo aparece na régua da coluna, na linha de status (`CODE · ide`, `INSERT · ide`; nada em NORMAL) e no arquivo que outros mods leem. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ide.mode`.
 
 O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `ctrl+x 0 entrar · ctrl+x 1-4 abas`; em CODE, as da aba, depois as comuns, e `0 ajuda` na ponta.
 
