@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Junta os atalhos alt+ de um mod ao ~/.claude/keybindings.json desta máquina,
+# Junta os atalhos (ctrl+x <dígito>) de um mod ao ~/.claude/keybindings.json desta máquina,
 # sem apagar os que já estão lá. Avisa se uma tecla já estiver ligada a outra
 # ação e, nesse caso, mantém a sua.
 #
@@ -25,13 +25,14 @@ mod=${mod:-ide}
 target=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/keybindings.json
 command -v jq > /dev/null || { echo "Precisa do jq." >&2; exit 1; }
 
-# Os pares que cada mod usava antes do modo CODE (contexto Global).
+# Os pares antigos de cada mod (contexto Global): os de antes do modo CODE e
+# os alt+<dígito>, que o herdr-app e outros apps capturam antes do terminal.
 case "$mod" in
   spec)
-    old='{"alt+i":"settings:search","alt+k":"settings:retry","alt+x":"plugin:install","alt+v":"plugin:favorite","alt+z":"plugin:toggle","alt+q":"modelPicker:thisSessionOnly","alt+8":"modelPicker:decreaseEffort"}'
+    old='{"alt+5":"settings:periodDay","alt+6":"settings:periodWeek","alt+7":"settings:sortByTokens","alt+9":"modelPicker:increaseEffort","alt+i":"settings:search","alt+k":"settings:retry","alt+x":"plugin:install","alt+v":"plugin:favorite","alt+z":"plugin:toggle","alt+q":"modelPicker:thisSessionOnly","alt+8":"modelPicker:decreaseEffort"}'
     ;;
   ide)
-    old='{"alt+l":"diff:nextSource","alt+h":"diff:back","alt+r":"help:dismiss","alt+e":"diff:nextFile","alt+n":"diff:previousFile","alt+a":"historySearch:next","alt+u":"diff:dismiss","alt+m":"theme:editCustom","alt+g":"transcript:toggleShowAll","alt+c":"historySearch:cycleScope","alt+s":"theme:toggleSyntaxHighlighting"}'
+    old='{"alt+0":"diff:previousSource","alt+1":"app:toggleDiffNoiseFilter","alt+2":"app:toggleDiffPreSession","alt+3":"app:cycleDiffBase","alt+4":"app:toggleReplTab","alt+l":"diff:nextSource","alt+h":"diff:back","alt+r":"help:dismiss","alt+e":"diff:nextFile","alt+n":"diff:previousFile","alt+a":"historySearch:next","alt+u":"diff:dismiss","alt+m":"theme:editCustom","alt+g":"transcript:toggleShowAll","alt+c":"historySearch:cycleScope","alt+s":"theme:toggleSyntaxHighlighting"}'
     ;;
   *) old='{}' ;;
 esac

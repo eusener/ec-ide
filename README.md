@@ -18,7 +18,7 @@ claude plugin install ide --marketplace eusener/claude-mods
 
 Responda `y` para adicionar o marketplace e escolha o escopo `user` para valer em todos os projetos.
 
-Atalhos `alt+0` (entrar na coluna) e `alt+1`–`4` (abas): com o repositório clonado, rode o script, que junta os bindings ao `~/.claude/keybindings.json` sem apagar os existentes. Quem vem de uma versão anterior à 0.3.0 tira os atalhos antigos com `--prune`:
+Atalhos `ctrl+x 0` (entrar na coluna) e `ctrl+x 1`–`4` (abas): com o repositório clonado, rode o script, que junta os bindings ao `~/.claude/keybindings.json` sem apagar os existentes. Quem vem de uma versão anterior à 0.3.0 tira os atalhos antigos com `--prune`:
 
 ```
 scripts/install-keybindings.sh
