@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
+import { ENTER_ACTION, TABS } from '../hooks/tabs.js'
+
 // The tab table: what the help says about the tabs and which engine action
 // each chord borrows. Written against 0.8.0 before the table got one source
 // (change split-ide-register), so a refactor that changes a word shows here.
@@ -103,5 +105,18 @@ test('open, the row above the prompt keeps every chord alive, in tab order', asy
     'app:toggleReplTab',
     'modelPicker:decreaseEffort',
   ])
+  await ui.unmount()
+})
+
+// ── One source: the row above the prompt reads tabs.ts ─────────────────────
+// keybindings.example.json is not checked here: the test loader takes only
+// code files, and a .json import is refused.
+
+test('the row above the prompt takes its actions from tabs.ts, in order', async ($, on) => {
+  await start($, on)
+  const ui = await $.ui.mount(band)
+  const actions = (await ui.findAll({ type: 'Button' })).map(one => (one.props as { action?: string }).action)
+
+  expect(actions).toEqual([ENTER_ACTION, ...TABS.map(def => def.action)])
   await ui.unmount()
 })

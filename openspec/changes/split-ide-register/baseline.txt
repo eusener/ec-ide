@@ -33,5 +33,16 @@
 (pass) the help names the tabs and the chords from the prompt word for word
 (pass) open, the row above the prompt keeps every chord alive, in tab order
 
+# 2.4 tests/tabs.test.tsx (fonte única)
+(pass) the row above the prompt takes its actions from tabs.ts, in order
+
+Nota da 2.4: o loader de testes recusou `import … from '../keybindings.example.json'`
+("is not named like code and was not loaded"). Pelo plano B do design (decisão 4),
+o teste ficou só com a conferência da linha acima do prompt contra TABS.
+A troca proposital `app:cycleDiffBase` → `app:x` em tabs.ts fez falhar os dois
+testes da linha acima do prompt e o da ajuda (o engine recusa a ação inexistente
+e o desenho quebra); desfeita com git checkout. Quem prende o valor de cada ação
+é o literal da 2.1.
+
 ## register.tsx na main
 linhas: 1965
