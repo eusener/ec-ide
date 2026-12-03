@@ -32,7 +32,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
   - `MAX_BRANCHES`, `MAX_DIFF_LINES` e `MAX_PROMPT_DIFF`.
 
   Na mesma tarefa, `readOperation(git, exists)` e `readDiff(git, change, path)` ganham os executores injetáveis, e o `refreshOnce` e o `toldConflicts`, que os chamam, passam a entregar os reais. Verificar com `grep -n "^import" mods/ec-ide/hooks/git.ts`, que só pode listar `claude-code`, `../types`, `./paths.js` e `./icons.js`, e suíte verde
-- [ ] 2.6 Criar `tests/git.test.ts` para o que a 2.5 moveu, com executor falso (registra os argv e o timeout e devolve saídas prontas), conferindo os argv contra o inventário da decisão 3 do design:
+- [x] 2.6 Criar `tests/git.test.ts` para o que a 2.5 moveu, com executor falso (registra os argv e o timeout e devolve saídas prontas), conferindo os argv contra o inventário da decisão 3 do design:
   - `parseStatus`: ahead/behind, `No commits yet`, HEAD solto e rename com caminho de origem;
   - `parseWorktrees`: principal, bare e HEAD solto;
   - `readOperation` para cada marca, e o caminho relativo juntado à raiz;

@@ -44,5 +44,17 @@ testes da linha acima do prompt e o da ajuda (o engine recusa a ação inexisten
 e o desenho quebra); desfeita com git checkout. Quem prende o valor de cada ação
 é o literal da 2.1.
 
+# 2.6 tests/git.test.ts (leitura, sem engine)
+(pass) parseStatus: branch, upstream, ahead and behind, and each change
+(pass) parseStatus: no commits yet, a detached HEAD, and a rename followed by where it came from
+(pass) parseWorktrees: the first is the main one; bare and detached ones are named so
+(pass) readOperation asks git where each mark lives and names the one that is there
+(pass) readOperation: git failing or a check that throws reads as none
+(pass) readDiff: against HEAD, a new file against nothing, cut at 400 lines
+(pass) hasConflictMarkers: a line of seven < or >, alone or followed by a space
+(pass) readStaged asks for the staged summary and diff
+(pass) buildPrompt cuts the diff at 14000 characters and says so
+(pass) cleanMessage drops code fences and Co-Authored-By lines
+
 ## register.tsx na main
 linhas: 1965
