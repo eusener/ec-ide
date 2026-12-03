@@ -87,7 +87,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 - [x] 6.2 Mover `diffTab` para `hooks/pane/diff.tsx`; verificar com suíte verde, em especial "the Diffs filter goes by path"
 - [x] 6.3 Mover `treesTab` e a parte de UI do `addWorktree` (`busy`, toast, `backToCode`) para `hooks/pane/trees.tsx`, usando `addWorktree`/`removeWorktree` de `git.ts`. Verificar com suíte verde, em especial "remove worktree: z, z" e "c out of the Git tab commits nothing; z on the main worktree asks nothing"
 - [x] 6.4 Mover a faixa da operação interrompida (continuar e abortar), `conflictRow`, `keep`, `resolved` e `toldConflicts` para `hooks/pane/conflicts.tsx`, ainda chamados pela `gitTab`. Verificar com suíte verde, em especial "abort: z, z…" e "nosso by the cursor: l, l"
-- [ ] 6.5 Mover `gitTab` para `hooks/pane/git.tsx`, com `draft` como estado privado do módulo (`getDraft`/`setDraft`). Verificar com suíte verde, `grep -n "draft" mods/ec-ide/hooks/register.tsx` sem resultado e `wc -l mods/ec-ide/hooks/pane/git.tsx mods/ec-ide/hooks/pane/conflicts.tsx`, cada um até 450. Um arquivo acima disso é dividido nesta mesma tarefa (design, decisão 5)
+- [x] 6.5 Mover `gitTab` para `hooks/pane/git.tsx`, com `draft` como estado privado do módulo (`getDraft`/`setDraft`). Verificar com suíte verde, `grep -n "draft" mods/ec-ide/hooks/register.tsx` sem resultado e `wc -l mods/ec-ide/hooks/pane/git.tsx mods/ec-ide/hooks/pane/conflicts.tsx`, cada um até 450. Um arquivo acima disso é dividido nesta mesma tarefa (design, decisão 5)
 - [ ] 6.6 Atualizar a seção "Código" do README com `pane/`; verificar que os caminhos existem
 
 ## 7. Moldura do painel
