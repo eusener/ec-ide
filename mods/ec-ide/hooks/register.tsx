@@ -16,6 +16,8 @@ import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
 import { openHelix } from './helix.js'
 import { makeCtx, statusColor, statusMark } from './pane/context.js'
+import { commonKeys, cursorFile } from './pane/cursor.js'
+import type { KeyDef } from './pane/cursor.js'
 import {
   MODE_POLL_MS,
   PANE,
@@ -338,53 +340,6 @@ export const register: Register = on => {
       </Box>
     )
 
-    // ── Cursor ──
-    // The rows of the tab in the order drawn, each with what a press does:
-    // what j/k/g walk and l presses.
-    // A cursor on a row that went away (a filter, a refresh) lands on the first.
-    const cursorOf = (): string =>
-      chosen.cursor === '' || acts.some(([key]) => key === chosen.cursor) ? chosen.cursor : (acts[0]?.[0] ?? '')
-    const moveTo = async (cursor: string) => {
-      await patch($, { cursor, armed: '' })
-      // Best effort: a surface that cannot scroll leaves the row where it is.
-      await $.ui.scroll({ to: { key: cursor }, in: PANE }).catch(() => undefined)
-    }
-    const move = async (by: 1 | -1) => {
-      if (acts.length === 0) {
-        return
-      }
-      const at = acts.findIndex(([key]) => key === cursorOf())
-      const to = at === -1 ? (by === 1 ? 0 : acts.length - 1) : (at + by + acts.length) % acts.length
-      await moveTo(acts[to]?.[0] ?? '')
-    }
-    const topOrEnd = async () => {
-      const at = acts.findIndex(([key]) => key === cursorOf())
-      await moveTo(acts[at === 0 ? acts.length - 1 : 0]?.[0] ?? '')
-    }
-    const open = async () => {
-      const hit = acts.find(([key]) => key === cursorOf())
-
-      if (hit === undefined) {
-        await move(1)
-
-        return
-      }
-      await hit[1]()
-    }
-    // Up a folder, or out of a diff, with the cursor on what was left.
-    const back = async () => {
-      if (chosen.tab === 'files' && chosen.dir !== '') {
-        await patch($, { dir: dirname(chosen.dir), cursor: `dir:${basename(chosen.dir)}`, filter: '', isFiltering: false })
-      } else if (chosen.tab === 'diff' && chosen.diffPath !== '') {
-        await patch($, { diffPath: '', cursor: `diff:${chosen.diffPath}` })
-      } else {
-        return
-      }
-      await refresh($)
-    }
-    const hasBack = (chosen.tab === 'files' && chosen.dir !== '') || (chosen.tab === 'diff' && chosen.diffPath !== '')
-
-
     // ── Filter (Files: this folder; Diffs: the paths) ──
     const needle = chosen.filter.trim().toLowerCase()
     const holds = (text: string) => needle === '' || text.toLowerCase().includes(needle)
@@ -432,25 +387,11 @@ export const register: Register = on => {
       </Box>
     ) : undefined
 
-    // Asked while the rows still register: the stored cursor, as it is.
-    const cursorFile = (): string | undefined => {
-      const key = chosen.cursor
-
-      if (chosen.tab === 'files' && key.startsWith('file:')) {
-        return join(chosen.dir, key.slice('file:'.length)).replace(/^\//, '')
-      }
-      if (chosen.tab === 'diff' && key.startsWith('diff:')) {
-        return key.slice('diff:'.length)
-      }
-
-      return undefined
-    }
-
     const filesTab = () => {
       const entries = state.entries.filter(entry => holds(entry.name))
       tabKey('filter', 'f', 'filtro', openFilter)
-      if (cursorFile() !== undefined) {
-        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile() ?? ''))
+      if (cursorFile(ctx) !== undefined) {
+        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile(ctx) ?? ''))
       }
 
       return (
@@ -565,8 +506,8 @@ export const register: Register = on => {
       if (state.changes.length > 0) {
         tabKey('filter', 'f', 'filtro', openFilter)
       }
-      if (cursorFile() !== undefined) {
-        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile() ?? ''))
+      if (cursorFile(ctx) !== undefined) {
+        tabKey('helix', 'e', 'helix', () => openHelix($, state.root, cursorFile(ctx) ?? ''))
       }
 
       return (
@@ -1127,15 +1068,7 @@ export const register: Register = on => {
     // ── Keymap ──
     // The tab's keys first, then the common ones; the legend's Buttons hold
     // the hotkeys, so only what acts here is armed.
-    type KeyDef = { id: string; hotkey: string; label: string; press: () => unknown }
-    const COMMON: (KeyDef & { when: boolean })[] = [
-      { id: 'down', hotkey: 'j', label: 'desce', when: acts.length > 0, press: () => move(1) },
-      { id: 'up', hotkey: 'k', label: 'sobe', when: acts.length > 0, press: () => move(-1) },
-      { id: 'open', hotkey: 'l', label: 'abre', when: acts.length > 0, press: open },
-      { id: 'back', hotkey: 'h', label: 'volta', when: hasBack, press: back },
-      { id: 'ends', hotkey: 'g', label: 'topo/fim', when: acts.length > 1, press: topOrEnd },
-    ]
-    const legendEntries: KeyDef[] = showHelp ? [] : [...tabKeys, ...COMMON.filter(one => one.when)]
+    const legendEntries: KeyDef[] = showHelp ? [] : [...tabKeys, ...commonKeys($, ctx)]
 
     // ── Help (0): every key of the mod, grouped, in place of the body ──
     const helpLine = (key: string, words: string, id: string) => (
