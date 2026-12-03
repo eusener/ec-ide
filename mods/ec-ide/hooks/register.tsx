@@ -17,6 +17,7 @@ import { readVersion } from './version.js'
 import { openHelix } from './helix.js'
 import { makeCtx, statusColor, statusMark } from './pane/context.js'
 import { commonKeys, cursorFile } from './pane/cursor.js'
+import { filterOf } from './pane/filter.js'
 import type { KeyDef } from './pane/cursor.js'
 import {
   MODE_POLL_MS,
@@ -341,51 +342,7 @@ export const register: Register = on => {
     )
 
     // ── Filter (Files: this folder; Diffs: the paths) ──
-    const needle = chosen.filter.trim().toLowerCase()
-    const holds = (text: string) => needle === '' || text.toLowerCase().includes(needle)
-    const openFilter = async () => {
-      await patch($, { isFiltering: true })
-      await focusField($, 'filter')
-    }
-    // The keys of the rows a filter leaves, in the order drawn.
-    const visibleKeys = (filter: string): string[] => {
-      const lower = filter.trim().toLowerCase()
-      const has = (text: string) => lower === '' || text.toLowerCase().includes(lower)
-
-      return chosen.tab === 'files'
-        ? state.entries.filter(entry => has(entry.name)).map(entry => `${entry.isDir ? 'dir' : 'file'}:${entry.name}`)
-        : state.changes.filter(change => has(change.path)).map(change => `diff:${change.path}`)
-    }
-    const applyFilter = async (typed: string) => {
-      const filter = typed.trim()
-      const keys = visibleKeys(filter)
-      // A cursor on a row the filter hides goes to the first one left.
-      const cursor = chosen.cursor === '' || keys.includes(chosen.cursor) ? chosen.cursor : (keys[0] ?? '')
-      await patch($, { filter, isFiltering: false, cursor })
-      await backToCode(cursor === '' ? 'refresh' : cursor)
-    }
-    const filterLine = chosen.isFiltering ? (
-      <Input
-        key="filter"
-        value={chosen.filter}
-        placeholder={chosen.tab === 'files' ? 'filtrar esta pasta' : 'filtrar pelo caminho'}
-        submitLabel="filtrar"
-        onInput={value => {
-          void patch($, { filter: value })
-        }}
-        onSubmit={value => {
-          void applyFilter(value)
-        }}
-      />
-    ) : needle !== '' ? (
-      <Box key="filter-line" flexDirection="row">
-        <Text color={TONE.dim}>filtro: </Text>
-        <Text color={TONE.brand}>{chosen.filter} </Text>
-        <Button key="filter-clear" plain onPress={() => patch($, { filter: '' })}>
-          <Text color={TONE.dim}>×</Text>
-        </Button>
-      </Box>
-    ) : undefined
+    const { holds, openFilter, line: filterLine } = filterOf($, ctx)
 
     const filesTab = () => {
       const entries = state.entries.filter(entry => holds(entry.name))

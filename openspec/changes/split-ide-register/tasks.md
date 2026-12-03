@@ -79,7 +79,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 - [x] 5.1 Criar `hooks/pane/context.ts` com o tipo `PaneCtx`, `makeCtx(...)`, `statusColor` e `statusMark`, nos campos da decisão 2 do design: `hk`, `sel`, `enter`, `backToCode` e `setTab` com o mesmo corpo de hoje, mais `refreshAll` entregue pelo `register.tsx`. Fazer o render do Pane criar o contexto e as abas, ainda no `register.tsx`, lerem dele. Verificar com suíte verde e `wc -l mods/ec-ide/hooks/pane/context.ts` até 450
 - [x] 5.2 Mover o cursor (`cursorOf`, `moveTo`, `move`, `topOrEnd`, `open`, `back`, `hasBack`) para `hooks/pane/cursor.ts`, como funções de `PaneCtx`; verificar com suíte verde, em especial "abort: z, z…", "merge: l, l…" e "nosso by the cursor: l, l"
-- [ ] 5.3 Mover o filtro (`holds`, `openFilter`, `visibleKeys`, `applyFilter`, `filterLine`) para `hooks/pane/filter.tsx`; verificar com suíte verde, em especial "the Files filter…" e "the Diffs filter goes by path"
+- [x] 5.3 Mover o filtro (`holds`, `openFilter`, `visibleKeys`, `applyFilter`, `filterLine`) para `hooks/pane/filter.tsx`; verificar com suíte verde, em especial "the Files filter…" e "the Diffs filter goes by path"
 
 ## 6. Abas em arquivos próprios
 
