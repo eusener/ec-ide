@@ -2,6 +2,11 @@
 
 Coluna lateral com quatro abas (arquivos, diffs, worktrees e git), nas cores da faixa do project-glance e com teclado modal no estilo vim.
 
+<p>
+  <img src="../../docs/screenshots/ide-code-files.png" alt="CODE, aba Arquivos" width="420">
+  <img src="../../docs/screenshots/ide-code-git.png" alt="CODE, aba Git: stage, mensagem, commit, push, fetch e pull" width="420">
+</p>
+
 A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos  2 Diffs  3 Trees  4 Git`). Pasta e branch não aparecem aqui nem na linha de status: ficam na faixa do project-glance, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
@@ -64,6 +69,10 @@ O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `ctrl+x 0 en
 | `i` | Git: campo da mensagem |
 | `a` `u` `m` `c` `s` `t` `p` | Git: stage tudo, unstage tudo, gera a mensagem, commit, push, fetch, pull |
 | `o` | Git: continua a operação interrompida |
+
+A ajuda (`0`) junta as teclas comuns, as da aba e as do prompt:
+
+<img src="../../docs/screenshots/ide-help.png" alt="Ajuda do claude-ide na aba Git" width="420">
 
 ## Atalhos
 

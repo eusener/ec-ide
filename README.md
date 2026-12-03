@@ -31,6 +31,11 @@ O repositório é privado: a máquina precisa de uma credencial git para o githu
 
 - [claude-ide](mods/ide/README.md): coluna lateral com arquivos, diffs, worktrees e git.
 
+<p>
+  <img src="docs/screenshots/ide-code-files.png" alt="claude-ide, aba Arquivos" width="420">
+  <img src="docs/screenshots/ide-code-git.png" alt="claude-ide, aba Git" width="420">
+</p>
+
 ## Atualizar
 
 Fluxo completo, na máquina onde o mod é editado (os arquivos ficam em `mods/<mod>/`):
