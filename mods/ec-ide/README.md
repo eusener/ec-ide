@@ -1,4 +1,4 @@
-# claude-ide
+# ec-ide
 
 Coluna lateral com cinco abas (arquivos, diffs, worktrees, git e projeto), nas cores comuns aos mods e com teclado modal no estilo vim.
 
@@ -7,13 +7,13 @@ Coluna lateral com cinco abas (arquivos, diffs, worktrees, git e projeto), nas c
   <img src="../../docs/screenshots/ide-code-git.png" alt="CODE, aba Git: stage, mensagem, commit, push, fetch e pull" width="420">
 </p>
 
-A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos 2 Diffs 3 Trees 4 Git 5 Projeto`). Pasta e branch não aparecem no cabeçalho nem na linha de status: ficam na aba Projeto, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
+A primeira linha é a régua `── ec-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos 2 Diffs 3 Trees 4 Git 5 Projeto`). Pasta e branch não aparecem no cabeçalho nem na linha de status: ficam na aba Projeto, num lugar só. O plugin se chama `ec-ide` (`ec-ide@ec-ide`); o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
-- `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
-- O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] ctrl+x 0 abre` acima do prompt traz a coluna de volta, com um clique ou `ctrl+x 0`, na mesma aba e com o mesmo cursor.
+- `/ec-sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
+- O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── ec-ide [+] ctrl+x 0 abre` acima do prompt traz a coluna de volta, com um clique ou `ctrl+x 0`, na mesma aba e com o mesmo cursor.
 - Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
-- A aba Projeto (`5`, ou `ctrl+x 8` pelo prompt) mostra o projeto em que a sessão está: nome, versão, remoto, git, último commit, linguagens e stack. O próprio ide lê esses dados (`hooks/project/collect.ts`) ao iniciar a sessão, no fim de cada turno, ao mudar de diretório, a cada 20 s e no botão de atualizar. `/projeto` imprime o mesmo resumo no chat. Antes da 0.7.0 isso era do plugin project-glance, que pode ser desinstalado.
+- A aba Projeto (`5`, ou `ctrl+x 8` pelo prompt) mostra o projeto em que a sessão está: nome, versão, remoto, git, último commit, linguagens e stack. O próprio ide lê esses dados (`hooks/project/collect.ts`) ao iniciar a sessão, no fim de cada turno, ao mudar de diretório, a cada 20 s e no botão de atualizar. `/ec-projeto` imprime o mesmo resumo no chat. Antes da 0.7.0 isso era do plugin project-glance, que pode ser desinstalado.
 - A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
 - Sem git, ou fora de um repositório, as abas dizem a causa e o que fazer (instalar o git; `git init`).
 
@@ -40,7 +40,7 @@ O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`),
 - **CODE**: a coluna tem o teclado. As teclas soltas agem nela e não vão para o prompt. `esc` volta ao NORMAL.
 - **INSERT**: um campo da coluna tem o teclado (mensagem do commit, nova worktree, filtro). Nenhuma tecla do mapa age. Enter confirma e volta ao CODE; `esc` vai ao prompt sem perder o texto.
 
-O modo aparece na régua da coluna, na linha de status (`CODE · ide`, `INSERT · ide`; nada em NORMAL) e no arquivo que outros mods leem. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ide.mode`.
+O modo aparece na régua da coluna, na linha de status (`CODE · ec-ide`, `INSERT · ec-ide`; nada em NORMAL) e no arquivo que outros mods leem. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ec-ide.mode`.
 
 O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `ctrl+x 0 entrar · ctrl+x 1-4 abas`; em CODE, as da aba, depois as comuns, e `0 ajuda` na ponta.
 
@@ -73,7 +73,7 @@ O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `ctrl+x 0 en
 
 A ajuda (`0`) junta as teclas comuns, as da aba e as do prompt:
 
-<img src="../../docs/screenshots/ide-help.png" alt="Ajuda do claude-ide na aba Git" width="420">
+<img src="../../docs/screenshots/ide-help.png" alt="Ajuda do ec-ide na aba Git" width="420">
 
 ## Atalhos
 
@@ -84,7 +84,7 @@ Rode `scripts/install-keybindings.sh` na raiz do repositório. Ele junta os cinc
 **Mudança desde a 0.3.0**: as ações deixaram de ter `alt+` próprio e algumas letras mudaram (`m` gera a mensagem, `i` vai ao campo dela, `t` faz fetch, `z` aborta, `g` vai ao topo ou ao fim). Os atalhos antigos ficam sem efeito. Para tirá-los do seu `keybindings.json`, rode:
 
 ```bash
-scripts/install-keybindings.sh ide --prune
+scripts/install-keybindings.sh ec-ide --prune
 ```
 
 O script lista os pares que vão sair (só os que ainda apontam para a ação de antes), pergunta `s/N` (ou não pergunta, com `--yes`) e guarda uma cópia em `keybindings.json.bak`. Com o arquivo ausente, não faz nada; com JSON inválido ou só de leitura, para sem gravar.

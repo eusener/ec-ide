@@ -1,5 +1,5 @@
 // project/collect.ts: lê o projeto em que a sessão está (identidade, git,
-// linguagens, stack) para a aba Projeto e o /projeto. Veio do project-glance
+// linguagens, stack) para a aba Projeto e o /ec-projeto. Veio do project-glance
 // 0.4.0 sem mudar a lógica; a fila é a do refresh do ide. Quem chama guarda o
 // resultado: o atom `overview` fica no módulo de hooks, onde o validador o lê.
 import type { EngineInterface } from 'claude-code'
@@ -208,7 +208,7 @@ let isAgain = false
 
 /**
  * Reads the project. A call while a read runs asks for one more round and
- * waits for it, so whoever asked (a /projeto, a new folder) gets fresh data.
+ * waits for it, so whoever asked (a /ec-projeto, a new folder) gets fresh data.
  * The caller keeps the result: this module holds no state of the session.
  */
 export function readOverview($: EngineInterface): Promise<Overview> {
@@ -232,7 +232,7 @@ export function readOverview($: EngineInterface): Promise<Overview> {
   return running
 }
 
-/** The /projeto text: everything the tab shows, one line each. */
+/** The /ec-projeto text: everything the tab shows, one line each. */
 export const summary = (g: Overview): string => {
   const lines = [
     `${g.name}${g.version ? ` v${g.version}` : ''} — ${g.root}`,

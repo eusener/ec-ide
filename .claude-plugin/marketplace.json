@@ -1,5 +1,12 @@
 {
-  "name": "claude-mods",
-  "owner": { "name": "eusener" },
-  "plugins": [{ "name": "ide", "source": "./mods/ide" }]
+  "name": "ec-ide",
+  "owner": {
+    "name": "eusener"
+  },
+  "plugins": [
+    {
+      "name": "ec-ide",
+      "source": "./mods/ec-ide"
+    }
+  ]
 }

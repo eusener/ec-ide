@@ -1,4 +1,4 @@
-# claude-mods
+# ec-ide
 
 Meus mods, um por pasta em `mods/`.
 
@@ -7,13 +7,13 @@ Meus mods, um por pasta em `mods/`.
 No prompt de uma sessão no terminal:
 
 ```
-/plugin install ide --marketplace eusener/claude-mods
+/plugin install ec-ide --marketplace eusener/ec-ide
 ```
 
 Pelo shell:
 
 ```
-claude plugin install ide --marketplace eusener/claude-mods
+claude plugin install ec-ide --marketplace eusener/ec-ide
 ```
 
 Responda `y` para adicionar o marketplace e escolha o escopo `user` para valer em todos os projetos.
@@ -22,18 +22,18 @@ Atalhos `ctrl+x 0` (entrar na coluna) e `ctrl+x 1`–`4` e `8` (abas): com o rep
 
 ```
 scripts/install-keybindings.sh
-scripts/install-keybindings.sh ide --prune
+scripts/install-keybindings.sh ec-ide --prune
 ```
 
 O repositório é privado: a máquina precisa de uma credencial git para o github.com (`gh auth login` e depois `gh auth setup-git`, ou uma chave SSH).
 
 ## Mods
 
-- [claude-ide](mods/ide/README.md): coluna lateral com arquivos, diffs, worktrees, git e projeto (`/projeto`). Substitui o antigo project-glance: o `scripts/update.sh` o desinstala.
+- [ec-ide](mods/ec-ide/README.md): coluna lateral com arquivos, diffs, worktrees, git e projeto (`/ec-projeto`). Substitui o antigo project-glance: o `scripts/update.sh` o desinstala.
 
 <p>
-  <img src="docs/screenshots/ide-code-files.png" alt="claude-ide, aba Arquivos" width="420">
-  <img src="docs/screenshots/ide-code-git.png" alt="claude-ide, aba Git" width="420">
+  <img src="docs/screenshots/ide-code-files.png" alt="ec-ide, aba Arquivos" width="420">
+  <img src="docs/screenshots/ide-code-git.png" alt="ec-ide, aba Git" width="420">
 </p>
 
 ## Atualizar
@@ -45,7 +45,7 @@ Fluxo completo, na máquina onde o mod é editado (os arquivos ficam em `mods/<m
 
    ```
    scripts/release.sh                       # patch do único mod
-   scripts/release.sh ide minor -m "feat(ide): nova aba"
+   scripts/release.sh ec-ide minor -m "feat(ec-ide): nova aba"
    ```
 
    O script valida, roda os testes, sobe a versão em `plugin.json`, commita, cria a tag `<mod>-v<versão>`, faz o push e atualiza a cópia instalada nesta máquina.
@@ -54,22 +54,36 @@ Regras do `scripts/release.sh`:
 
 - Uso: `scripts/release.sh [mod] [patch|minor|major] [-m "mensagem"]`. Sem argumentos, publica um patch do único mod de `mods/`; com mais de um mod, o nome é obrigatório.
 - Sem `-m`, o commit sai como `chore(<mod>): versão X.Y.Z`.
-- Só roda no branch `main` e só quando há mudança não commitada dentro de `mods/<mod>/`; o commit do release leva apenas essa pasta.
+- Só roda no branch `main`. Publica quando há mudança não commitada dentro de `mods/<mod>/` (o commit do release leva apenas essa pasta) ou quando o mod já está commitado e ainda não tem tag `<mod>-v*` ou mudou desde a última (o commit do release leva só o `plugin.json`).
+- Se o marketplace ainda não estiver adicionado nesta máquina, o script publica e mostra os comandos para instalar, em vez de atualizar a cópia instalada.
 - Para se a validação ou algum teste falhar, antes de mexer na versão.
 - Mudanças fora de `mods/` (este README, os scripts) não passam pelo release: são commit e push comuns.
 
 ### Repositórios necessários
 
-- **Para usar e para publicar o ide:** só este (`eusener/claude-mods`). A aba Projeto e o `/projeto` são do próprio ide desde a 0.7.0.
-- **Origem do `ui-kit.ts`:** `mods/ide/hooks/ui-kit.ts` é a origem das cores e glifos comuns aos mods. O [claude-spec](https://github.com/eusener/claude-spec) leva uma cópia idêntica, e o release dele a confere contra este repositório, clonado ao lado em `~/Projects/claude-mods/`. Para mudar o `ui-kit.ts`, edite aqui, publique o ide e copie para o spec.
+- **Para usar e para publicar o ec-ide:** só este (`eusener/ec-ide`). A aba Projeto e o `/ec-projeto` são do próprio mod.
+- **Origem do `ui-kit.ts`:** `mods/ec-ide/hooks/ui-kit.ts` é a origem das cores e glifos comuns aos mods. O [ec-spec](https://github.com/eusener/ec-spec) leva uma cópia idêntica, e o release dele a confere contra este repositório, clonado ao lado em `~/Projects/claude-mods/ec-ide`. Para mudar o `ui-kit.ts`, edite aqui, publique o ec-ide e copie para o ec-spec.
 
 A fonte do mod é sempre este repositório. A cópia instalada em `~/.claude/plugins/cache/` e as pastas `~/.claude/dev-mods/` de sessões antigas não devem ser editadas: nada do que muda lá entra no release.
 
 Nas outras máquinas, para trazer a última versão:
 
 ```
-claude plugin marketplace update claude-mods
-claude plugin update ide@claude-mods
+claude plugin marketplace update ec-ide
+claude plugin update ec-ide@ec-ide
 ```
 
-ou, com o repositório clonado, `scripts/update.sh` (atualiza todos os mods daqui que estiverem instalados). Em ambos os casos, reinicie o Claude Code ou rode `/reload-plugins`.
+ou, com o repositório clonado, `scripts/update.sh` (atualiza todos os mods daqui que estiverem instalados e faz a passagem abaixo, se precisar). Em ambos os casos, reinicie o Claude Code ou rode `/reload-plugins`.
+
+## Vindo dos nomes antigos
+
+Até a 0.7.1, o mod se chamava `ide`, vinha do marketplace `claude-mods` (repositório `eusener/claude-mods`) e tinha os comandos `/sidebar` e `/projeto`. Numa máquina com `ide@claude-mods` instalado, instale o novo antes de tirar o antigo:
+
+```
+claude plugin marketplace add eusener/ec-ide
+claude plugin install ec-ide@ec-ide
+claude plugin uninstall ide@claude-mods
+claude plugin marketplace remove claude-mods
+```
+
+Depois rode `/reload-plugins`. Os comandos passam a ser `/ec-sidebar` e `/ec-projeto`.

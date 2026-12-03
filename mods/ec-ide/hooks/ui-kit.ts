@@ -1,6 +1,6 @@
 // ui-kit.ts: as cores, os glifos e os pedaços de desenho comuns aos mods
-// claude-ide e claude-spec.
-// Origem: claude-ide/mods/ide/hooks/ui-kit.ts. A cópia em claude-spec é idêntica byte a byte (o release do spec confere); edite só a origem e copie.
+// ec-ide e ec-spec.
+// Origem: ec-ide/mods/ec-ide/hooks/ui-kit.ts. A cópia em ec-spec é idêntica byte a byte (o release do spec confere); edite só a origem e copie.
 
 /**
  * Os papéis de cor. Os nomes (`claude`, `subtle`…) são do tema do Claude Code,
@@ -103,7 +103,7 @@ export const segWidth = (segs: readonly Seg[]): number =>
 export type ModeName = 'normal' | 'code' | 'insert'
 
 /** Os painéis que publicam modo. */
-export const MODE_MODS = ['ide', 'spec'] as const
+export const MODE_MODS = ['ec-ide', 'ec-spec'] as const
 
 /** Sem renovação há mais que isto, o arquivo conta como `normal`. */
 export const MODE_STALE_MS = 60_000

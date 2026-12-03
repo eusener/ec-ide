@@ -117,6 +117,6 @@ export type Overview = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean>; overview: Shaped<Overview | null> }
+    'ec-ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName>; closed: Shaped<boolean>; overview: Shaped<Overview | null> }
   }
 }

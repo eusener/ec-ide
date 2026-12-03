@@ -1,5 +1,5 @@
 // omarchy-theme.ts: the palette the pane paints with, read from the Omarchy
-// theme in use. The same file lives in claude-ide and claude-spec: keep them equal.
+// theme in use. The same file lives in ec-ide and ec-spec: keep them equal.
 import type { EngineInterface, ThemeSetArgs } from 'claude-code'
 
 import type { Palette, ThemeInfo } from '../types'

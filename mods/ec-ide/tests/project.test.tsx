@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
-// The collector (hooks/project/collect.ts), reached through /projeto as a
+// The collector (hooks/project/collect.ts), reached through /ec-projeto as a
 // session does. Came from project-glance's own test.
 
 type $T = Parameters<TestBody>[0]
@@ -56,7 +56,7 @@ const world = (on: OnT, w: World): World => {
 }
 
 const projeto = async ($: $T) =>
-  (await $.command.run({ command: 'projeto', args: '' } as Parameters<typeof $.command.run>[0])).text ?? ''
+  (await $.command.run({ command: 'ec-projeto', args: '' } as Parameters<typeof $.command.run>[0])).text ?? ''
 
 test('collects git and stack and prints the summary', async ($, on) => {
   world(on, {

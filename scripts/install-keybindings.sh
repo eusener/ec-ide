@@ -3,7 +3,7 @@
 # sem apagar os que já estão lá. Avisa se uma tecla já estiver ligada a outra
 # ação e, nesse caso, mantém a sua.
 #
-#   scripts/install-keybindings.sh [mod]                 (padrão: ide)
+#   scripts/install-keybindings.sh [mod]                 (padrão: ec-ide; aceita também ide e spec)
 #   scripts/install-keybindings.sh [mod] --prune [--yes]
 #
 # --prune tira os atalhos antigos do mod (anteriores ao modo CODE), só quando
@@ -21,17 +21,23 @@ for arg in "$@"; do
     *) mod=$arg ;;
   esac
 done
-mod=${mod:-ide}
+mod=${mod:-ec-ide}
+# Os nomes de antes de ec-ide/ec-spec continuam valendo, para o --prune de
+# quem vem de versões antigas.
+case "$mod" in
+  ide) mod=ec-ide ;;
+  spec) mod=ec-spec ;;
+esac
 target=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/keybindings.json
 command -v jq > /dev/null || { echo "Precisa do jq." >&2; exit 1; }
 
 # Os pares antigos de cada mod (contexto Global): os de antes do modo CODE e
 # os alt+<dígito>, que o herdr-app e outros apps capturam antes do terminal.
 case "$mod" in
-  spec)
+  ec-spec)
     old='{"alt+5":"settings:periodDay","alt+6":"settings:periodWeek","alt+7":"settings:sortByTokens","alt+9":"modelPicker:increaseEffort","alt+i":"settings:search","alt+k":"settings:retry","alt+x":"plugin:install","alt+v":"plugin:favorite","alt+z":"plugin:toggle","alt+q":"modelPicker:thisSessionOnly","alt+8":"modelPicker:decreaseEffort"}'
     ;;
-  ide)
+  ec-ide)
     old='{"alt+0":"diff:previousSource","alt+1":"app:toggleDiffNoiseFilter","alt+2":"app:toggleDiffPreSession","alt+3":"app:cycleDiffBase","alt+4":"app:toggleReplTab","alt+l":"diff:nextSource","alt+h":"diff:back","alt+r":"help:dismiss","alt+e":"diff:nextFile","alt+n":"diff:previousFile","alt+a":"historySearch:next","alt+u":"diff:dismiss","alt+m":"theme:editCustom","alt+g":"transcript:toggleShowAll","alt+c":"historySearch:cycleScope","alt+s":"theme:toggleSyntaxHighlighting"}'
     ;;
   *) old='{}' ;;

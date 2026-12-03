@@ -7,7 +7,7 @@
 # Sem argumentos: o único mod de mods/, versão patch.
 set -euo pipefail
 
-MARKETPLACE=claude-mods
+MARKETPLACE=ec-ide
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
@@ -32,7 +32,15 @@ manifest=$dir/.claude-plugin/plugin.json
 [ -f "$manifest" ] || { echo "Não achei $manifest" >&2; exit 1; }
 
 [ "$(git branch --show-current)" = main ] || { echo "Publique a partir do branch main." >&2; exit 1; }
-[ -n "$(git status --porcelain -- "$dir")" ] || { echo "Nada mudou em $dir: nada a publicar." >&2; exit 1; }
+# Publica com mudança não commitada no mod, ou com o mod já commitado quando
+# ele ainda não tem tag ou mudou desde a última tag dele.
+last_tag=$(git tag -l "$mod-v*" --sort=-v:refname | head -n 1)
+if [ -z "$(git status --porcelain -- "$dir")" ]; then
+  if [ -n "$last_tag" ] && [ -z "$(git log --oneline "$last_tag..HEAD" -- "$dir")" ]; then
+    echo "Nada mudou em $dir desde $last_tag: nada a publicar." >&2
+    exit 1
+  fi
+fi
 
 "$root/scripts/check-ui-kit.sh" "$dir"
 
@@ -60,6 +68,12 @@ git tag "$mod-v$new"
 echo "› enviando $mod $old → $new"
 git push -q origin main "$mod-v$new"
 
+if ! claude plugin marketplace list --json | jq -e --arg m "$MARKETPLACE" '.[] | select(.name == $m)' > /dev/null; then
+  echo "✔ $mod $new publicado. O marketplace $MARKETPLACE não está adicionado nesta máquina; para instalar:"
+  echo "  claude plugin marketplace add eusener/$MARKETPLACE"
+  echo "  claude plugin install $mod@$MARKETPLACE"
+  exit 0
+fi
 echo "› atualizando a cópia instalada"
 claude plugin marketplace update "$MARKETPLACE" > /dev/null
 claude plugin update "$mod@$MARKETPLACE"

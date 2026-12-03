@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
 const PANE = {
-  plugin: 'ide',
+  plugin: 'ec-ide',
   component: 'Pane',
-  requestId: 'ide',
+  requestId: 'ec-ide',
   props: {
-    title: 'claude-ide',
+    title: 'ec-ide',
     isFocused: true,
     bodyColumns: 44,
     placement: 'dock',
@@ -23,7 +23,7 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   let isMerging = false
 
   // Nothing sits beneath the plugin: each hook here stands for the engine.
-  on('command.register', () => ({ value: { command: 'sidebar' } }))
+  on('command.register', () => ({ value: { command: 'ec-sidebar' } }))
   on('ui.open', (_, e) => {
     opened.push(e)
 
@@ -33,7 +33,7 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: '/repo' }))
   on('env.get', () => ({ value: 'w1:p1' }))
-  on('fs.read', () => ({ value: '{"name":"ide","version":"9.8.7"}' as never }))
+  on('fs.read', () => ({ value: '{"name":"ec-ide","version":"9.8.7"}' as never }))
   on('fs.exists', (_, e) => ({
     value: (isMerging && String((e as { path: string }).path).endsWith('MERGE_HEAD')) as never,
   }))
@@ -78,7 +78,7 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
 
     // The header names the mod and the version its manifest states, and the
     // legend of the keys is drawn in the column.
-    expect((await ui.find({ key: 'brand' }))?.text).toContain('── claude-ide v9.8.7 ')
+    expect((await ui.find({ key: 'brand' }))?.text).toContain('── ec-ide v9.8.7 ')
     expect((await ui.find({ key: 'key-down' }))?.text).toContain('desce')
     expect((await ui.find({ key: 'key-down' }))?.props.hotkey).toBe('j')
 

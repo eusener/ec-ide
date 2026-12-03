@@ -9,16 +9,16 @@ type Found = { key: string | undefined; text: string; props: Record<string, unkn
 type Mounted = { findAll: (query: { type: string }) => Promise<readonly Found[]> }
 
 const RUNTIME = '/run/user/1000'
-const MODE_FILE = `${RUNTIME}/claude-mods/sess-1/ide.mode`
+const MODE_FILE = `${RUNTIME}/claude-mods/sess-1/ec-ide.mode`
 
 const pane = (isFocused: boolean, bodyColumns = 46) =>
   ({
-    plugin: 'ide',
+    plugin: 'ec-ide',
     component: 'Pane',
-    requestId: 'ide',
+    requestId: 'ec-ide',
     surface: 'terminal',
     props: {
-      title: 'claude-ide',
+      title: 'ec-ide',
       isFocused,
       bodyColumns,
       placement: 'dock',
@@ -28,7 +28,7 @@ const pane = (isFocused: boolean, bodyColumns = 46) =>
   }) as const
 
 const STATUS_LINE = {
-  plugin: 'ide',
+  plugin: 'ec-ide',
   component: 'StatusLine',
   requestId: 'status',
   surface: 'terminal',
@@ -93,7 +93,7 @@ const world = (on: On): World => {
   })
   on('ui.close', () => ({ value: {} as never }))
   on('ui.panes', () => ({
-    value: [{ id: 'ide', title: 'claude-ide', isShown: true, isFocused: w.isFocused, isPlaced: true }] as never,
+    value: [{ id: 'ec-ide', title: 'ec-ide', isShown: true, isFocused: w.isFocused, isPlaced: true }] as never,
   }))
   on('ui.toast', (_, e) => {
     w.toasts.push(String((e as { text?: string }).text ?? e))
@@ -121,7 +121,7 @@ const world = (on: On): World => {
       return { value: w.project as never }
     }
 
-    return { value: '{"name":"ide","version":"9.8.7"}' as never }
+    return { value: '{"name":"ec-ide","version":"9.8.7"}' as never }
   })
   on('fs.exists', (_, e) => ({
     value: (w.isMerging && String((e as { path: string }).path).endsWith('MERGE_HEAD')) as never,
@@ -204,7 +204,7 @@ test('NORMAL: header rule without folder or branch, numbered tabs, entry chords'
   const ui = await start($, w, false)
 
   const header = await ui.find({ key: 'header' })
-  expect(header?.text.startsWith('── claude-ide v9.8.7 ─')).toBe(true)
+  expect(header?.text.startsWith('── ec-ide v9.8.7 ─')).toBe(true)
   expect(header?.text).not.toContain('CODE')
   expect(header?.text).not.toContain('main')
   expect(await ui.find({ type: 'Text', text: /repo/ })).toBeUndefined()
@@ -401,7 +401,7 @@ test('remove worktree: z, z', async ($, on) => {
 
 // ── 5.6: mode ───────────────────────────────────────────────────────────────
 
-test('the status line shows only the mode, and ide.mode follows it', async ($, on) => {
+test('the status line shows only the mode, and ec-ide.mode follows it', async ($, on) => {
   const w = world(on)
   const ui = await start($, w, false)
   const fileMode = () => JSON.parse(w.writes.get(MODE_FILE) ?? '{}').mode as string
@@ -414,14 +414,14 @@ test('the status line shows only the mode, and ide.mode follows it', async ($, o
   await ui.press({ key: 'brand' })
   expect(fileMode()).toBe('code')
   status = await $.ui.mount(STATUS_LINE)
-  expect((await status.findAll({ type: 'Text' })).map(one => one.text)).toEqual([' CODE · ide '])
+  expect((await status.findAll({ type: 'Text' })).map(one => one.text)).toEqual([' CODE · ec-ide '])
   await status.unmount()
 
   await ui.press({ key: 'tab-git' })
   await ui.press({ key: 'message-focus' })
   expect(fileMode()).toBe('insert')
   status = await $.ui.mount(STATUS_LINE)
-  expect(await status.find({ type: 'Text', text: /^ INSERT · ide $/ })).toBeDefined()
+  expect(await status.find({ type: 'Text', text: /^ INSERT · ec-ide $/ })).toBeDefined()
   await status.unmount()
 
   w.isFocused = false
@@ -527,7 +527,7 @@ test('not a repository: suggests git init', async ($, on) => {
 
 const bandOf = ($: Engine) =>
   $.ui.mount({
-    plugin: 'ide',
+    plugin: 'ec-ide',
     component: 'AbovePrompt',
     requestId: 'band',
     props: {
@@ -558,7 +558,7 @@ test('- closes the pane into a row above the prompt; the row reopens it focused'
 
   const band = await bandOf($)
   const row = await band.find({ key: 'reopen' })
-  expect(row?.text).toBe('── claude-ide [+] ctrl+x 0 abre')
+  expect(row?.text).toBe('── ec-ide [+] ctrl+x 0 abre')
   w.opened.length = 0
   await band.press({ key: 'reopen' })
   expect(w.opened.some(one => one.focus === true)).toBe(true)
@@ -574,7 +574,7 @@ test('- closes the pane into a row above the prompt; the row reopens it focused'
 const lsFiles = (w: World) => w.ran.filter(argv => argv.includes('ls-files')).length
 
 const projeto = async ($: Engine) =>
-  (await $.command.run({ command: 'projeto', args: '' } as Parameters<typeof $.command.run>[0])).text ?? ''
+  (await $.command.run({ command: 'ec-projeto', args: '' } as Parameters<typeof $.command.run>[0])).text ?? ''
 
 test('Projeto: the ide alone reads the project; a stale project.json is ignored', async ($, on) => {
   const w = world(on)
@@ -614,11 +614,13 @@ test('Projeto: a turn that commits shows the new commit; r and every 20 s read a
   await shown.unmount()
 })
 
-test('/projeto: waits for the first read, with the pane collapsed too', async ($, on) => {
+test('/ec-projeto: waits for the first read, with the pane collapsed too', async ($, on) => {
   const w = world(on)
   w.entries.push({ name: 'package.json', kind: 'file' })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
-  expect(w.commands).toContain('projeto')
+  expect(w.commands).toContain('ec-projeto')
+  expect(w.commands).not.toContain('projeto')
+  expect(w.commands).not.toContain('sidebar')
 
   const text = await projeto($)
   expect(text).toContain('repo v9.8.7 — /repo')
@@ -632,7 +634,7 @@ test('/projeto: waits for the first read, with the pane collapsed too', async ($
   expect(await projeto($)).toContain('repo v9.8.7')
 })
 
-test('/projeto with nothing read: says it could not', async ($, on) => {
+test('/ec-projeto with nothing read: says it could not', async ($, on) => {
   world(on).isCwdBroken = true
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
 

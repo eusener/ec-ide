@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Confere se a cópia de hooks/ui-kit.ts de um mod é idêntica à origem, em
-# claude-ide/mods/ide/hooks/ui-kit.ts (no claude-ide a origem é o próprio arquivo).
+# ec-ide/mods/ec-ide/hooks/ui-kit.ts (no ec-ide a origem é o próprio arquivo).
 #
 #   scripts/check-ui-kit.sh <pasta do mod>
 #
@@ -10,7 +10,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 dir=${1:?"diga a pasta do mod"}
 copy=$root/$dir/hooks/ui-kit.ts
-origin=$root/../claude-ide/mods/ide/hooks/ui-kit.ts
+origin=$root/../ec-ide/mods/ec-ide/hooks/ui-kit.ts
 
 [ -f "$copy" ] || exit 0
 if [ ! -f "$origin" ]; then
@@ -18,7 +18,7 @@ if [ ! -f "$origin" ]; then
   exit 0
 fi
 if ! cmp -s "$copy" "$origin"; then
-  echo "✘ $dir/hooks/ui-kit.ts difere da origem em claude-ide/mods/ide/hooks/ui-kit.ts." >&2
+  echo "✘ $dir/hooks/ui-kit.ts difere da origem em ec-ide/mods/ec-ide/hooks/ui-kit.ts." >&2
   echo "  Edite a origem e copie: cp $origin $copy" >&2
   exit 1
 fi

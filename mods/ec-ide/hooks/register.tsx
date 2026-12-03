@@ -20,9 +20,9 @@ import type { Seg } from './ui-kit.js'
 
 type Engine = EngineInterface
 
-const PLUGIN = 'ide'
-const PANE = 'ide'
-const TITLE = 'claude-ide'
+const PLUGIN = 'ec-ide'
+const PANE = 'ec-ide'
+const TITLE = 'ec-ide'
 const REFRESH_MS = 6000
 const MAX_ENTRIES = 300
 // The branches the git tab offers to merge, the most recently touched first.
@@ -126,21 +126,21 @@ const EMPTY_REPO: Repo = {
 }
 
 // Change a tag when its value's fields change: a reload keeps what was stored.
-const view = atom({ plugin: 'ide', key: 'view' } as const, EMPTY_VIEW, {
+const view = atom({ plugin: 'ec-ide', key: 'view' } as const, EMPTY_VIEW, {
   shape: 'view-3',
 })
-const repo = atom({ plugin: 'ide', key: 'repo' } as const, EMPTY_REPO, {
+const repo = atom({ plugin: 'ec-ide', key: 'repo' } as const, EMPTY_REPO, {
   shape: 'repo-3',
 })
 // NORMAL (the prompt has the keys), CODE (the pane has them), INSERT (a field has them).
-const modeAtom = atom({ plugin: 'ide', key: 'mode' } as const, 'normal' as ModeName, { shape: 'mode-1' })
+const modeAtom = atom({ plugin: 'ec-ide', key: 'mode' } as const, 'normal' as ModeName, { shape: 'mode-1' })
 // True after [-], `-` or the command closed the pane: a row above the prompt offers the way back.
-const closedAtom = atom({ plugin: 'ide', key: 'closed' } as const, false, { shape: 'closed-1' })
-// What project/collect.ts last read of the project, for the Projeto tab and /projeto.
-const overview = atom({ plugin: 'ide', key: 'overview' } as const, null as Overview | null, {
+const closedAtom = atom({ plugin: 'ec-ide', key: 'closed' } as const, false, { shape: 'closed-1' })
+// What project/collect.ts last read of the project, for the Projeto tab and /ec-projeto.
+const overview = atom({ plugin: 'ec-ide', key: 'overview' } as const, null as Overview | null, {
   shape: 'overview-1',
 })
-const theme = atom({ plugin: 'ide', key: 'theme' } as const, NEON_THEME, {
+const theme = atom({ plugin: 'ec-ide', key: 'theme' } as const, NEON_THEME, {
   shape: 'theme-1',
 })
 
@@ -659,11 +659,11 @@ const focusField = async ($: Engine, key: string): Promise<boolean> => {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
-      name: 'sidebar',
+      name: 'ec-sidebar',
       description: 'Abre ou fecha a coluna lateral (arquivos, diffs, worktrees, git)',
     })
     await $.command.register({
-      name: 'projeto',
+      name: 'ec-projeto',
       description: 'Atualiza e resume os detalhes do projeto atual (git, linguagens, stack)',
     })
 
@@ -717,7 +717,7 @@ export const register: Register = on => {
     return moved
   }).catch(($, e, next) => next(e))
 
-  // The project's overview (Projeto tab, /projeto): read again at a turn's end
+  // The project's overview (Projeto tab, /ec-projeto): read again at a turn's end
   // and in a new folder, besides the clock and the refresh button.
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
@@ -733,14 +733,14 @@ export const register: Register = on => {
     return done
   })
 
-  on('command.run', { command: 'projeto' }, async $ => {
+  on('command.run', { command: 'ec-projeto' }, async $ => {
     await refreshOverview($)
     const told = await read($, overview)
 
     return { text: told === null ? 'Não consegui ler o projeto.' : summary(told) }
   })
 
-  on('command.run', { command: 'sidebar' }, async $ => {
+  on('command.run', { command: 'ec-sidebar' }, async $ => {
     const isOpen = (await $.ui.panes()).some(pane => pane.id === PANE)
 
     if (isOpen) {
