@@ -1,0 +1,31 @@
+# Linha de base (2026-12-03, ec-ide 0.8.0)
+
+(pass) NORMAL: header rule without folder or branch, numbered tabs, entry chords
+(pass) CODE in Git: tab keys first, 0 ajuda last; at 30 columns one row each
+(pass) each tab draws (and arms) only its keys
+(pass) c out of the Git tab commits nothing; z on the main worktree asks nothing
+(pass) alt+<tab>: a hidden tab switches in NORMAL, the shown one enters CODE; alt+0 enters
+(pass) abort: z, z aborts; z, j, z does not
+(pass) nosso by the cursor: l, l
+(pass) merge: l, l merges; l, k does not
+(pass) remove worktree: z, z
+(pass) the status line shows only the mode, and ec-ide.mode follows it
+(pass) 0 opens the grouped help in place of the tab, 0 closes it
+(pass) the Files filter: this folder only, cleared by a folder or tab change
+(pass) the Diffs filter goes by path
+(pass) git missing: says how to fix it
+(pass) not a repository: suggests git init
+(pass) - closes the pane into a row above the prompt; the row reopens it focused
+(pass) Projeto: the ide alone reads the project; a stale project.json is ignored
+(pass) Projeto: a turn that commits shows the new commit; r and every 20 s read again
+(pass) /ec-projeto: waits for the first read, with the pane collapsed too
+(pass) /ec-projeto with nothing read: says it could not
+(pass) the pane browses, stages, and opens Helix in a zoomed herdr pane
+(pass) collects git and stack and prints the summary
+(pass) outside a repository: says so and keeps the rest
+(pass) a failing or slow command leaves its section empty, not the summary
+(pass) the stack keeps its order: frameworks and manager, Python, Docker, just over make
+(pass) a new folder during a read: the next read runs and the summary is the new folder
+
+## register.tsx na main
+linhas: 1965
