@@ -1,12 +1,10 @@
 // ui-kit.ts: as cores, os glifos e os pedaços de desenho comuns aos mods
-// project-glance, claude-ide e claude-spec.
-// Origem: claude-project-glance/mods/project-glance/hooks/ui-kit.ts. As cópias em claude-ide e
-// claude-spec são idênticas byte a byte (o release de cada um confere);
-// edite só a origem e copie.
+// claude-ide e claude-spec.
+// Origem: claude-ide/mods/ide/hooks/ui-kit.ts. A cópia em claude-spec é idêntica byte a byte (o release do spec confere); edite só a origem e copie.
 
 /**
  * Os papéis de cor. Os nomes (`claude`, `subtle`…) são do tema do Claude Code,
- * e os três hex são os acentos da faixa do glance.
+ * e os três hex são os acentos comuns aos mods.
  */
 export const TONE = {
   /** Identidade, cursor, aba ativa. */
@@ -98,8 +96,8 @@ export const segWidth = (segs: readonly Seg[]): number =>
   segs.reduce((sum, seg) => sum + seg.text.length, 0)
 
 // ── Modo dos painéis (NORMAL / CODE / INSERT) ────────────────────────────────
-// Cada painel (ide, spec) grava o seu modo num arquivo pequeno por sessão; a
-// faixa do glance lê os arquivos para mostrar o chip. Ver design da change
+// Cada painel (ide, spec) grava o seu modo num arquivo pequeno por sessão.
+// Hoje nenhum mod lê esses arquivos. Ver design da change
 // unify-mods-ui-modal-keys, decisão 5.
 
 export type ModeName = 'normal' | 'code' | 'insert'
@@ -163,11 +161,3 @@ export const activeMode = (
 /** O texto do chip e da status line: `CODE · spec`. */
 export const modeLabel = (mod: string, mode: Exclude<ModeName, 'normal'>): string =>
   `${mode.toUpperCase()} · ${mod}`
-
-// ── Dados do projeto (project-glance → aba Projeto do claude-ide) ───────────
-// O glance grava o que leu do projeto neste arquivo, na pasta de modo da
-// sessão, a cada atualização; a aba Projeto do ide o lê. Uma linha JSON com
-// os campos de `Glance` (types do glance) e `at`, o instante da gravação.
-
-/** O nome do arquivo, dentro de `modeDir(...)`. */
-export const GLANCE_FILE = 'project.json'
