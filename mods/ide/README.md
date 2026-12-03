@@ -5,6 +5,7 @@ Coluna lateral com quatro abas (arquivos, diffs, worktrees e git), nas cores da 
 A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos  2 Diffs  3 Trees  4 Git`). Pasta e branch não aparecem aqui nem na linha de status: ficam na faixa do project-glance, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
+- O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] alt+0 abre` acima do prompt traz a coluna de volta, com um clique ou `alt+0`, na mesma aba e com o mesmo cursor.
 - Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
 - A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
@@ -54,6 +55,7 @@ O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `alt+0 entra
 | `g` | vai à primeira linha; na primeira, vai à última |
 | `1`–`4` | Arquivos, Diffs, Trees, Git (`5`–`9` não fazem nada) |
 | `0` | abre e fecha a ajuda com todas as teclas, no lugar da aba |
+| `-` | recolhe o painel, como o `[-]` do cabeçalho |
 | `r` | atualiza |
 | `f` | filtro (Arquivos, Diffs) |
 | `e` | Helix: o arquivo do cursor (Arquivos, Diffs) ou o do diff aberto |

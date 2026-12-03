@@ -192,7 +192,7 @@ test('CODE in Git: tab keys first, 0 ajuda last; at 30 columns one row each', as
 
   expect((await ui.find({ key: 'header' }))?.text).toContain(' CODE ')
   await ui.press({ key: 'tab-git' })
-  expect(await legend(ui)).toEqual([...GIT_KEYS, 'down', 'up', 'open', 'ends', 'help'])
+  expect(await legend(ui)).toEqual([...GIT_KEYS, 'down', 'up', 'open', 'ends', 'collapse', 'help'])
   for (const key of ['header', 'tabs', 'keys']) {
     const box = await ui.find({ key })
     expect(box?.props.height).toBe(1)
@@ -209,11 +209,11 @@ test('each tab draws (and arms) only its keys', async ($, on) => {
   const ui = await start($, w, true)
 
   // Files: e only on a file row; h only below the root.
-  expect(await legend(ui)).toEqual(['filter', 'down', 'up', 'open', 'ends', 'help'])
+  expect(await legend(ui)).toEqual(['filter', 'down', 'up', 'open', 'ends', 'collapse', 'help'])
   await ui.press({ key: 'key-down' })
   await ui.press({ key: 'key-down' })
   expect(await marked(ui)).toEqual(['file:app.ts'])
-  expect(await legend(ui)).toEqual(['filter', 'helix', 'down', 'up', 'open', 'ends', 'help'])
+  expect(await legend(ui)).toEqual(['filter', 'helix', 'down', 'up', 'open', 'ends', 'collapse', 'help'])
   w.ran.length = 0
   await ui.press({ key: 'key-helix' })
   expect(w.ran.some(argv => argv.join(' ').includes("hx '/repo/app.ts'"))).toBe(true)
@@ -222,15 +222,15 @@ test('each tab draws (and arms) only its keys', async ($, on) => {
 
   // Diffs: the list filters; an open diff has e and h, no f.
   await ui.press({ key: 'tab-diff' })
-  expect(await legend(ui)).toEqual(['filter', 'down', 'up', 'open', 'ends', 'help'])
+  expect(await legend(ui)).toEqual(['filter', 'down', 'up', 'open', 'ends', 'collapse', 'help'])
   await ui.press({ key: 'diff:novo.md' })
-  expect(await legend(ui)).toEqual(['helix', 'down', 'up', 'open', 'back', 'ends', 'help'])
+  expect(await legend(ui)).toEqual(['helix', 'down', 'up', 'open', 'back', 'ends', 'collapse', 'help'])
 
   // Trees: n and i to the field; z only on a removable worktree under the cursor.
   await ui.press({ key: 'tab-trees' })
-  expect(await legend(ui)).toEqual(['create', 'insert', 'down', 'up', 'open', 'help'])
+  expect(await legend(ui)).toEqual(['create', 'insert', 'down', 'up', 'open', 'collapse', 'help'])
   await ui.press({ key: 'key-down' })
-  expect(await legend(ui)).toEqual(['create', 'insert', 'remove', 'down', 'up', 'open', 'help'])
+  expect(await legend(ui)).toEqual(['create', 'insert', 'remove', 'down', 'up', 'open', 'collapse', 'help'])
 
   // Git: o and z only while an operation waits.
   await ui.press({ key: 'tab-git' })
@@ -248,7 +248,7 @@ test('each tab draws (and arms) only its keys', async ($, on) => {
     expect(buttons.some(one => one.key === `trap-${key}`)).toBe(true)
   }
   const all = buttons.map(one => (one.props as { hotkey?: string }).hotkey).filter(Boolean)
-  expect([...all].sort()).toEqual([...'abcdefghijklmnopqrstuvwxyz0123456789'].sort())
+  expect([...all].sort()).toEqual([...'abcdefghijklmnopqrstuvwxyz0123456789-'].sort())
   expect(buttons.map(one => (one.props as { action?: string }).action).filter(Boolean).sort()).toEqual([
     'app:cycleDiffBase',
     'app:toggleDiffNoiseFilter',
@@ -484,4 +484,50 @@ test('not a repository: suggests git init', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /git init/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /não encontrado/ })).toBeUndefined()
   await ui.unmount()
+})
+
+// ── Collapse ([-] / -) ──────────────────────────────────────────────────────
+
+const bandOf = ($: Engine) =>
+  $.ui.mount({
+    plugin: 'ide',
+    component: 'AbovePrompt',
+    requestId: 'band',
+    props: {
+      hasSurvey: false,
+      isCollapsed: false,
+      isWorking: false,
+      maxRows: 3,
+      bodyColumns: 120,
+      scroll: { offset: 0, bodyRows: 3 },
+      view: {},
+    },
+    surface: 'terminal',
+  } as never)
+
+test('- closes the pane into a row above the prompt; the row reopens it focused', async ($, on) => {
+  const w = world(on)
+  const ui = await start($, w, true)
+
+  const before = await bandOf($)
+  expect(await before.find({ key: 'reopen' })).toBeUndefined()
+  // Open, an unseen Button keeps the chord alive for a hidden dock tab.
+  expect(await before.find({ key: 'enter-hidden' })).toBeDefined()
+  await before.unmount()
+
+  expect((await ui.find({ key: 'collapse' }))?.text).toBe('[-]')
+  await ui.press({ key: 'key-collapse' }) // - in CODE
+  await ui.unmount()
+
+  const band = await bandOf($)
+  const row = await band.find({ key: 'reopen' })
+  expect(row?.text).toBe('── claude-ide [+] alt+0 abre')
+  w.opened.length = 0
+  await band.press({ key: 'reopen' })
+  expect(w.opened.some(one => one.focus === true)).toBe(true)
+  await band.unmount()
+
+  const after = await bandOf($)
+  expect(await after.find({ key: 'reopen' })).toBeUndefined()
+  await after.unmount()
 })
