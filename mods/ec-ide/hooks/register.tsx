@@ -15,6 +15,7 @@ import { FILE_ICONS, ICON } from './icons.js'
 import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
 import { openHelix } from './helix.js'
+import { makeCtx, statusColor, statusMark } from './pane/context.js'
 import {
   MODE_POLL_MS,
   PANE,
@@ -264,7 +265,6 @@ export const register: Register = on => {
     const info = await read($, overview)
     const version = await readVersion($)
     const width = Math.max(20, e.props.bodyColumns)
-    const byPath = new Map(state.changes.map(change => [change.path, change]))
 
     // ── Mode ──
     // CODE while the pane holds the keyboard, INSERT while a field of it does.
@@ -273,49 +273,17 @@ export const register: Register = on => {
     // Read so that a move into or out of a field (syncMode) draws again.
     await readMode($)
     const mode: ModeName = !isFocused ? 'normal' : currentInsertField() !== '' ? 'insert' : 'code'
-    // In a field, letters belong to it: no key of the map is armed.
-    // Keys are armed only in CODE: in NORMAL the prompt has the keyboard, and in
-    // a field (INSERT) letters belong to it. An armed Button gets the engine's
-    // `<key>: ` drawn before it, so its own text leaves the key out.
-    const hk = (key: string | undefined) => (mode === 'code' ? key : undefined)
-    const showHelp = chosen.help && isFocused
-
-    const statusColor = (change: Change): string =>
-      change.x === '?'
-        ? TONE.ok
-        : change.x === 'D' || change.y === 'D'
-          ? TONE.bad
-          : change.x === 'A'
-            ? TONE.ok
-            : TONE.warn
-    const statusMark = (change: Change): string =>
-      change.x === '?' ? 'N' : change.y !== ' ' ? change.y : change.x
-
-    const enter = async () => {
-      await openPane($, true)
-      await syncMode($)
-    }
-    // Back on a button of the pane: the keys are the map's again (CODE).
-    const backToCode = async (key: string) => {
-      setInsertField('')
-      await focusOn($, key)
-      await syncMode($)
-    }
-
-    // The chord of a hidden tab switches and keeps the mode; of the tab on
-    // show, it enters CODE (tabs.ts).
-    const setTab = async (tab: Tab) => {
-      if (chosen.tab === tab && !isFocused) {
-        await enter()
-      }
-      await patch(
-        $,
-        chosen.tab === tab
-          ? { armed: '' }
-          : { tab, armed: '', cursor: '', filter: '', isFiltering: false, help: false },
-      )
-      await refresh($)
-    }
+    const ctx = makeCtx($, {
+      ui: { Box, Text, Button, Input, Code },
+      chosen,
+      state,
+      info,
+      width,
+      mode,
+      isFocused,
+      refreshAll: () => Promise.all([refresh($), refreshOverview($)]),
+    })
+    const { acts, act, tabKeys, tabKey, hk, sel, empty, noRepo, enter, backToCode, setTab, showHelp, byPath } = ctx
 
     const segText = (seg: Seg, key?: string) => (
       <Text key={key} color={seg.color} backgroundColor={seg.backgroundColor} bold={seg.bold === true}>
@@ -346,7 +314,7 @@ export const register: Register = on => {
             {modeChip !== undefined && <Text> </Text>}
             {modeChip !== undefined && segText(modeChip, 'mode-chip')}
             <Text> </Text>
-            <Button key="refresh" plain hotkey={hk('r')} onPress={() => Promise.all([refresh($), refreshOverview($)])}>
+            <Button key="refresh" plain hotkey={hk('r')} onPress={ctx.refreshAll}>
               <Text color={TONE.brand}>{ICON.refresh}</Text>
             </Button>
             <Text> </Text>
@@ -370,41 +338,12 @@ export const register: Register = on => {
       </Box>
     )
 
-    const empty = (words: string, key?: string, label?: string) => (
-      <Box flexDirection="column">
-        <Text color={TONE.dim} italic>
-          {words}
-        </Text>
-        {key !== undefined && (
-          <Text>
-            <Text color={TONE.brand}>{key}</Text>
-            <Text color={TONE.dim}> {label}</Text>
-          </Text>
-        )}
-      </Box>
-    )
-
     // ── Cursor ──
     // The rows of the tab in the order drawn, each with what a press does:
     // what j/k/g walk and l presses.
-    const acts: (readonly [string, () => unknown])[] = []
-    const act = <F extends () => unknown>(key: string, press: F): F => {
-      acts.push([key, press])
-
-      return press
-    }
     // A cursor on a row that went away (a filter, a refresh) lands on the first.
     const cursorOf = (): string =>
       chosen.cursor === '' || acts.some(([key]) => key === chosen.cursor) ? chosen.cursor : (acts[0]?.[0] ?? '')
-    // Drawn while the rows still register: the stored cursor, as it is.
-    const sel = (key: string) =>
-      chosen.cursor === key ? (
-        <Text color={TONE.brand} bold>
-          {'❯ '}
-        </Text>
-      ) : (
-        ''
-      )
     const moveTo = async (cursor: string) => {
       await patch($, { cursor, armed: '' })
       // Best effort: a surface that cannot scroll leaves the row where it is.
@@ -445,12 +384,6 @@ export const register: Register = on => {
     }
     const hasBack = (chosen.tab === 'files' && chosen.dir !== '') || (chosen.tab === 'diff' && chosen.diffPath !== '')
 
-    // The keys of the tab on show, valid now: each tab registers its own.
-    type TabKey = { id: string; hotkey: string; label: string; press: () => unknown }
-    const tabKeys: TabKey[] = []
-    const tabKey = (id: string, hotkey: string, label: string, press: () => unknown) => {
-      tabKeys.push({ id, hotkey, label, press })
-    }
 
     // ── Filter (Files: this folder; Diffs: the paths) ──
     const needle = chosen.filter.trim().toLowerCase()
@@ -498,26 +431,6 @@ export const register: Register = on => {
         </Button>
       </Box>
     ) : undefined
-
-    // What failed, the likely cause, and what to do about it.
-    const noRepo =
-      state.gitError === 'missing' ? (
-        <Box key="no-repo" flexDirection="column">
-          <Text color={TONE.bad} bold>
-            {ICON.warn} `git` não encontrado
-          </Text>
-          <Text color={TONE.dim} wrap="wrap">
-            instale o git ou confira o PATH, e tecle r para tentar de novo
-          </Text>
-        </Box>
-      ) : (
-        <Box key="no-repo" flexDirection="column">
-          <Text color={TONE.fg}>esta pasta não é um repositório git</Text>
-          <Text color={TONE.dim} wrap="wrap">
-            rode `git init` para começar
-          </Text>
-        </Box>
-      )
 
     // Asked while the rows still register: the stored cursor, as it is.
     const cursorFile = (): string | undefined => {
