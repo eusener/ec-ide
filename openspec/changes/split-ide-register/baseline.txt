@@ -70,3 +70,17 @@ uma leitura do refreshOnce (não é operação); ela sai do register.tsx com o r
 
 ## register.tsx na main
 linhas: 1965
+
+## Estrutura ao fim (8.1, 2026-12-03)
+
+register.tsx: 318 linhas (era 1965)
+maior módulo novo: pane/git.tsx, 291 linhas
+imports do register.tsx por outro módulo: nenhum
+let de módulo no register.tsx: nenhum
+repo.ts, git.ts e tabs.ts não importam mode, pane nem helix
+tempos: REFRESH_MS 6000, MODE_POLL_MS 1000, THEME_MS 2000, como na main
+
+## 8.2 e 8.3
+
+8.2: git diff main sem saída em ui-kit.ts, make-colors.js, omarchy-theme.ts, types/, keybindings.example.json, scripts/ e hooks/project/ (nem import mudou).
+8.3: claude plugin validate passa com 1 aviso de diretório (LICENSE_MISSING), que já existia na main. Suíte: 46 pass, 0 fail (26 da linha de base + 3 de tabs.test.tsx + 17 de git.test.ts).

@@ -96,15 +96,15 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 ## 8. Verificação de conjunto
 
-- [ ] 8.1 Conferir a estrutura e anotar os números no `baseline.txt`:
+- [x] 8.1 Conferir a estrutura e anotar os números no `baseline.txt`:
   - `wc -l mods/ec-ide/hooks/register.tsx` abaixo de 400;
   - `wc -l` nos arquivos novos de `mods/ec-ide/hooks/` e `hooks/pane/`, nenhum acima de 450 (`make-colors.js` fica de fora);
   - `grep -rn "register" mods/ec-ide/hooks --include=*.ts --include=*.tsx | grep import`, sem resultado;
   - `grep -n "^let " mods/ec-ide/hooks/register.tsx`, sem resultado;
   - `grep -n "import" mods/ec-ide/hooks/repo.ts mods/ec-ide/hooks/git.ts mods/ec-ide/hooks/tabs.ts`, sem `mode`, `pane` nem `helix`;
   - `grep -rn "REFRESH_MS = \|MODE_POLL_MS = \|THEME_MS = \|MODE_BEAT_MS\b" mods/ec-ide/hooks`, mostrando 6000, 1000 e 2000 como na `main`.
-- [ ] 8.2 Conferir que nada fora do escopo mudou: `git diff main --stat -- mods/ec-ide/hooks/ui-kit.ts mods/ec-ide/hooks/make-colors.js mods/ec-ide/hooks/omarchy-theme.ts mods/ec-ide/types mods/ec-ide/keybindings.example.json scripts` sem saída, e `git diff main --stat -- mods/ec-ide/hooks/project` só com linhas de import
-- [ ] 8.3 `claude plugin validate mods/ec-ide` sem erros e suíte verde, com os nomes de `git.test.ts` e `tabs.test.tsx` também passando
+- [x] 8.2 Conferir que nada fora do escopo mudou: `git diff main --stat -- mods/ec-ide/hooks/ui-kit.ts mods/ec-ide/hooks/make-colors.js mods/ec-ide/hooks/omarchy-theme.ts mods/ec-ide/types mods/ec-ide/keybindings.example.json scripts` sem saída, e `git diff main --stat -- mods/ec-ide/hooks/project` só com linhas de import
+- [x] 8.3 `claude plugin validate mods/ec-ide` sem erros e suíte verde, com os nomes de `git.test.ts` e `tabs.test.tsx` também passando
 - [ ] 8.4 Abrir `claude --settings '{"enabledPlugins":{"ec-ide@ec-ide":false}}' --plugin-dir ~/Projects/claude-mods/ec-ide/mods/ec-ide` num repositório de teste e, noutro terminal, a 0.8.0 instalada no mesmo repositório. Conferir cada item lado a lado e anotar `ok` ou a diferença no `baseline.txt`, numa seção "Conferência manual". "Igual" quer dizer mesmo texto, mesma cor, mesma ordem de teclas e mesmo toast:
   - **Pelo prompt**: `ctrl+x 0`, `1`–`4` e `8`; régua e status line em NORMAL, CODE e INSERT.
   - **Arquivos**: entrar e sair de pasta (`l`/`h`), filtro `f`, `e` abre o Helix no herdr; fora do herdr, o `xdg-terminal-exec`.
