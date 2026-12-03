@@ -75,13 +75,13 @@ Consequências para as decisões abaixo:
 | `repo.ts` | atoms `view` e `repo`, `EMPTY_VIEW`, `EMPTY_REPO`, `REFRESH_MS`, `MAX_ENTRIES`, `listEntries`, `refresh`/`refreshOnce` (com `refreshing`/`isRefreshAgain` privados), `patch`, `busy`, `fail` |
 | `mode.ts` | `PANE`, `TITLE`, `PLUGIN`, `modeAtom`, `closedAtom`, `FIELDS`, `MODE_POLL_MS`, `insertField`/`wasFocused`/`modeNow`/`modePath` (privados, com `startMode`, `endMode`, `beatMode`, `setInsertField`, `currentInsertField`, `readMode` e `readClosed` exportados), `writeMode`, `setMode`, `syncMode`, `focusOn`, `focusField`, `openPane`, `showTab`, `closePane` |
 | `helix.ts` | `openHelix` |
-| `pane/context.ts` | o tipo `PaneCtx`, `makeCtx` (decisão 2), `statusColor` e `statusMark` (usados por Arquivos, Diffs e Git) |
-| `pane/cursor.ts` | `cursorOf`, `moveTo` (põe o cursor numa linha e rola até ela), `move`, `topOrEnd`, `open`, `back`, `hasBack` |
+| `pane/context.tsx` | o tipo `PaneCtx`, `makeCtx` (decisão 2), `statusColor` e `statusMark` (usados por Arquivos, Diffs e Git), e `sel`, `empty` e `noRepo`, que o `makeCtx` constrói e várias partes usam (por isso `.tsx`; na implementação, `empty` e `noRepo` ficaram aqui e não em `chrome.tsx`) |
+| `pane/cursor.ts` | `cursorOf`, `moveTo` (põe o cursor numa linha e rola até ela), `move`, `topOrEnd`, `open`, `back`, `hasBack`, `cursorFile` e `commonKeys` (as teclas comuns da legenda) |
 | `pane/filter.tsx` | `holds`, `openFilter`, `visibleKeys`, `applyFilter`, `filterLine` |
 | `pane/files.tsx`, `pane/diff.tsx`, `pane/trees.tsx` | uma aba cada. A parte de UI do `addWorktree` vai para `trees.tsx` |
 | `pane/git.tsx` | a aba Git: stage/unstage, mensagem, commit, push, fetch, pull, merge de branches, `syncBox` e `row`, com `draft` como estado privado (`getDraft`/`setDraft`) |
 | `pane/conflicts.tsx` | a faixa da operação interrompida (continuar/abortar), `conflictRow`, `keep`, `resolved` e `toldConflicts`, usados pela `pane/git.tsx` |
-| `pane/chrome.tsx` | cabeçalho, `empty`, `noRepo`, ajuda, legenda, `armedKeys` e as teclas-armadilha |
+| `pane/chrome.tsx` | cabeçalho, ajuda, legenda, `armedKeys` e as teclas-armadilha |
 | `register.tsx` | os `on(...)` (incluindo o desenho do `AbovePrompt` e da `StatusLine`), os atoms `overview` e `theme`, `THEME_MS`, `followTheme`, `refreshOverview` e a composição do Pane |
 
 O que fica no `register.tsx` soma umas 240 linhas de `on(...)`, 50 de tema e visão geral e 60 da composição do Pane: cabe nas 400. Se passar, o desenho do `AbovePrompt` e da `StatusLine` vai para `pane/chrome.tsx`, porque é o pedaço mais destacável.

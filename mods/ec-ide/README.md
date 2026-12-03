@@ -101,6 +101,7 @@ O `hooks/register.tsx` liga os eventos do Claude Code aos módulos abaixo. Os im
   - `filter.tsx`: o filtro de Arquivos e Diffs.
   - `files.tsx`, `diff.tsx`, `trees.tsx`, `git.tsx`: uma aba cada.
   - `conflicts.tsx`: a operação interrompida e os conflitos da aba Git.
+  - `chrome.tsx`: o cabeçalho, a ajuda (`0`) e a legenda presa ao fim do painel.
 - `hooks/tabs.ts`: as abas, na ordem, com a ação do Claude Code que cada `ctrl+x` aciona. É a única fonte da tabela.
 - `hooks/repo.ts`: o que o painel mostra do repositório (atom `repo`) e o que a pessoa escolheu nele (atom `view`), com o refresh e o `busy`.
 - `hooks/mode.ts`: os modos NORMAL, CODE e INSERT (atom `mode` e o arquivo `.mode`), e abrir, recolher e focar o painel (atom `closed`).

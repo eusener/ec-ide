@@ -92,7 +92,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 ## 7. Moldura do painel
 
-- [ ] 7.1 Mover o cabeçalho, a ajuda, a legenda (com as teclas-armadilha e `armedKeys`), o `empty` e o `noRepo` para `hooks/pane/chrome.tsx`, deixando no `register.tsx` só a sequência `makeCtx` → corpo da aba → teclas → ajuda → legenda → moldura (dock ou inline), com um comentário sobre a ordem. Verificar com suíte verde, em especial "NORMAL: header rule…", "CODE in Git…", "each tab draws (and arms) only its keys", "0 opens the grouped help…" e os testes da 2.1. Conferir também `wc -l mods/ec-ide/hooks/register.tsx`: acima de 400, mover o desenho do `AbovePrompt` e da `StatusLine` para `pane/chrome.tsx` nesta tarefa
+- [x] 7.1 Mover o cabeçalho, a ajuda, a legenda (com as teclas-armadilha e `armedKeys`), o `empty` e o `noRepo` para `hooks/pane/chrome.tsx`, deixando no `register.tsx` só a sequência `makeCtx` → corpo da aba → teclas → ajuda → legenda → moldura (dock ou inline), com um comentário sobre a ordem. Verificar com suíte verde, em especial "NORMAL: header rule…", "CODE in Git…", "each tab draws (and arms) only its keys", "0 opens the grouped help…" e os testes da 2.1. Conferir também `wc -l mods/ec-ide/hooks/register.tsx`: acima de 400, mover o desenho do `AbovePrompt` e da `StatusLine` para `pane/chrome.tsx` nesta tarefa
 
 ## 8. Verificação de conjunto
 
