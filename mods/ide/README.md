@@ -1,47 +1,78 @@
 # claude-ide
 
-Coluna lateral com quatro abas, nas cores do tema do Omarchy,: arquivos, diffs, worktrees e git.
+Coluna lateral com quatro abas (arquivos, diffs, worktrees e git), nas cores da faixa do project-glance e com teclado modal no estilo vim.
 
-O cabeçalho mostra o nome do mod e a versão do `plugin.json` (`claude-ide v0.1.1`). O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
+A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos  2 Diffs  3 Trees  4 Git`). Pasta e branch não aparecem aqui nem na linha de status: ficam na faixa do project-glance, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
-- Clicar num arquivo abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
-- A aba Git faz stage por arquivo, gera a mensagem de commit (Conventional Commits, pt-BR) a partir do diff em stage, commita e faz push.
-- Também na aba Git:
-  - `fetch` e `pull` (merge, sem rebase);
-  - merge de outro branch local na branch atual: os 8 branches mexidos mais recentemente, e cada um pede um segundo toque para confirmar;
-  - em merge, rebase, cherry-pick ou revert interrompido, uma faixa com `continuar` (usa a mensagem do próprio git, sem abrir editor) e `abortar` (também pede confirmação);
-  - cada arquivo em conflito ganha uma linha própria com `helix` (abre para resolver à mão), `nosso`, `deles` e `resolvido`. O `resolvido` recusa enquanto houver marcadores `<<<<<<<` ou `>>>>>>>` no arquivo. Num rebase, o git inverte os lados: "nosso" é o branch de destino e "deles" é o commit sendo reaplicado.
-- A aba Trees lista, cria e remove worktrees.
+- Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
+- Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
+- A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
+- Sem git, ou fora de um repositório, as abas dizem a causa e o que fazer (instalar o git; `git init`).
+
+### Aba Git
+
+- Stage por arquivo (cursor e `l`, ou clique), `a` stage de tudo, `u` tira tudo do stage.
+- `m` gera a mensagem de commit (Conventional Commits, pt-BR) a partir do diff em stage; `i` vai ao campo da mensagem, onde Enter commita; `c` commita; `s` faz push.
+- `t` fetch e `p` pull (merge, sem rebase).
+- Merge de outro branch local na branch atual: os 8 branches mexidos mais recentemente. Leve o cursor ao branch e tecle `l` duas vezes (o primeiro troca o rótulo para `merge? l de novo`).
+- Em merge, rebase, cherry-pick ou revert interrompido, uma faixa com `continuar` (`o`, usa a mensagem do próprio git, sem abrir editor) e `abortar` (`z`, duas vezes: `abortar? z de novo`).
+- Cada arquivo em conflito ganha uma linha com `helix`, `nosso`, `deles` e `resolvido`. `nosso` e `deles` pedem dois toques (`l`, `l` pelo cursor, ou dois cliques). O `resolvido` recusa enquanto houver marcadores `<<<<<<<` ou `>>>>>>>` no arquivo. Num rebase, o git inverte os lados: "nosso" é o branch de destino e "deles" é o commit sendo reaplicado.
 
 Requisitos: `git`, `hx`, uma Nerd Font no terminal e, para o modal do Helix, o `herdr`.
 
 ## Cores
 
-As cores seguem o tema do Omarchy em uso, lidas de `~/.local/state/omarchy/current/theme/colors.toml`. O mod confere `theme.generation` a cada 2 segundos, então trocar de tema repinta o painel e a linha de status sem reiniciar a sessão. Fora do Omarchy (ou com um tema sem `background` e `foreground`), fica a paleta neon.
+A coluna e a linha de status pintam só com os nomes de cor do tema do Claude Code (`claude`, `subtle`, `text`, `success`, `warning`, `error`) e os três acentos da faixa do project-glance (roxo para git e branch, azul para links, âmbar para avisos), definidos em `hooks/ui-kit.ts`. Esse arquivo é uma cópia idêntica do que está em `claude-project-glance/hooks/ui-kit.ts`, e o `scripts/release.sh` confere a cópia antes de publicar.
 
-## Atalhos
+O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`), conferindo `theme.generation` a cada 2 segundos. Isso muda o tema global, não as cores fixas da coluna.
 
-Copie os bindings de `keybindings.example.json` (nesta pasta) para `~/.claude/keybindings.json`. Eles valem do prompt, sem precisar dar o foco à coluna, e aparecem na legenda fixa no rodapé da coluna:
+## Teclado: NORMAL, CODE e INSERT
+
+- **NORMAL**: o teclado é do prompt. As letras vão para o texto, e a coluna só ouve os `alt+` abaixo.
+- **CODE**: a coluna tem o teclado. As teclas soltas agem nela e não vão para o prompt. `esc` volta ao NORMAL.
+- **INSERT**: um campo da coluna tem o teclado (mensagem do commit, nova worktree, filtro). Nenhuma tecla do mapa age. Enter confirma e volta ao CODE; `esc` vai ao prompt sem perder o texto.
+
+O modo aparece na régua da coluna, na linha de status (`CODE · ide`, `INSERT · ide`; nada em NORMAL) e no chip da faixa do project-glance. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ide.mode`.
+
+O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `alt+0 entrar · alt+1-4 abas`; em CODE, as da aba, depois as comuns, e `0 ajuda` na ponta.
+
+### Pelo prompt (NORMAL)
 
 | Tecla | Faz |
 | --- | --- |
-| `alt+1` a `alt+4` | troca de aba |
-| `alt+↓` / `alt+↑` | desce / sobe o cursor (`❯`) pelas linhas da aba, dando a volta nas pontas |
-| `alt+l` | aciona a linha do cursor: abre a pasta, o arquivo ou o diff, faz stage, commit, push |
-| `alt+h` | Arquivos: pasta acima. Diffs: volta para a lista |
-| `alt+0` | leva o foco do teclado para a coluna (com o prompt vazio); `esc` devolve |
-| `alt+r` | atualiza |
-| `alt+e` | Diffs: abre o arquivo do diff no Helix |
-| `alt+n` | Trees: vai ao campo da nova worktree |
-| `alt+a` / `alt+u` | Git: stage de tudo / tira tudo do stage |
-| `alt+m` | Git: vai ao campo da mensagem |
-| `alt+g` / `alt+c` / `alt+s` | Git: gera a mensagem / commita / faz push |
+| `alt+0` | abre a coluna, se fechada, e entra no CODE |
+| `alt+1` a `alt+4` | Arquivos, Diffs, Trees, Git. A aba escondida troca e continua em NORMAL; a aba já à mostra entra no CODE |
 
-Cada `alt+letra` faz o mesmo que a letra mostrada na coluna (`r:`, `e:`, `a:`…), mas vale do prompt. Elas só agem com a aba certa aberta. Nenhuma delas ocupa um atalho padrão do Claude Code (`alt+j`, `alt+o`, `alt+p`, `alt+t`, `alt+w` seguem como são).
+### No CODE
 
-Para funcionar do prompt, cada tecla usa uma ação do Claude Code que só tem efeito fora dele: em janelas como o diff nativo, a busca no histórico ou o seletor de tema (veja `keybindings.example.json`). Com uma dessas janelas aberta, a tecla volta a fazer o papel original.
+| Tecla | Faz |
+| --- | --- |
+| `j` / `k` | desce / sobe o cursor (`❯`), dando a volta nas pontas |
+| `l` | aciona a linha do cursor: abre a pasta, o arquivo ou o diff, faz stage ou unstage, merge e `nosso`/`deles` (esses três com dois toques) |
+| `h` | Arquivos: pasta acima. Diffs: volta para a lista |
+| `g` | vai à primeira linha; na primeira, vai à última |
+| `1`–`4` | Arquivos, Diffs, Trees, Git (`5`–`9` não fazem nada) |
+| `0` | abre e fecha a ajuda com todas as teclas, no lugar da aba |
+| `r` | atualiza |
+| `f` | filtro (Arquivos, Diffs) |
+| `e` | Helix: o arquivo do cursor (Arquivos, Diffs) ou o do diff aberto |
+| `n` / `i` | Trees: campo da nova worktree |
+| `z` | Trees: remove a worktree do cursor; Git: aborta a operação interrompida (dois toques) |
+| `i` | Git: campo da mensagem |
+| `a` `u` `m` `c` `s` `t` `p` | Git: stage tudo, unstage tudo, gera a mensagem, commit, push, fetch, pull |
+| `o` | Git: continua a operação interrompida |
 
-`alt+↓` e `alt+↑` (e `ctrl+↓` / `ctrl+↑`) movem o cursor sem binding nenhum: são os atalhos padrão das ações que a coluna usa.
+## Atalhos
 
-Os campos de texto (mensagem do commit, nova worktree) pedem o foco na coluna: um clique, `alt+0` ou `ctrl+x tab`; `esc` devolve o teclado ao prompt. Com o foco nela, valem também as letras `j` / `k` (descer / subir o cursor), `l` (acionar a linha), `h` (voltar), `r` (atualizar), `n` e `m` (ir aos campos) e, na aba Git, `a`, `u`, `g`, `c`, `s`, `f` (fetch), `p` (pull), `o` (continuar) e `x` (abortar). Merge e as ações de conflito não têm letra: use o cursor (`j`/`k` e `l`, ou `alt+↓`/`alt+↑` e `alt+l`).
+Rode `scripts/install-keybindings.sh` na raiz do repositório. Ele junta os cinco `alt+` de `keybindings.example.json` (`alt+0` a `alt+4`) ao `~/.claude/keybindings.json` sem apagar os que já existem, e avisa sem sobrescrever se uma dessas teclas já faz outra coisa.
+
+**Mudança desde a 0.3.0**: as ações deixaram de ter `alt+` próprio e algumas letras mudaram (`m` gera a mensagem, `i` vai ao campo dela, `t` faz fetch, `z` aborta, `g` vai ao topo ou ao fim). Os atalhos antigos ficam sem efeito. Para tirá-los do seu `keybindings.json`, rode:
+
+```bash
+scripts/install-keybindings.sh ide --prune
+```
+
+O script lista os pares que vão sair (só os que ainda apontam para a ação de antes), pergunta `s/N` (ou não pergunta, com `--yes`) e guarda uma cópia em `keybindings.json.bak`. Com o arquivo ausente, não faz nada; com JSON inválido ou só de leitura, para sem gravar.
+
+Para funcionar do prompt, cada `alt+` usa uma ação do Claude Code que só tem efeito em janelas dele, como o diff nativo. Com uma dessas janelas aberta, a tecla volta a fazer o papel original. Nenhum atalho ocupa um padrão do Claude Code nem os do claude-spec (`alt+5`–`7` e `alt+9`).

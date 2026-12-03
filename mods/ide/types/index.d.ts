@@ -33,7 +33,16 @@ export type View = {
   armed: string
   /** The key of the row the keyboard cursor is on; '' for none. */
   cursor: string
+  /** The help (`0`) shows in place of the tab's body. */
+  help: boolean
+  /** Files (this folder) and Diffs show only names holding this, case ignored. */
+  filter: string
+  /** The filter's field is open. */
+  isFiltering: boolean
 }
+
+/** NORMAL (the prompt has the keys), CODE (the pane has them), INSERT (a field has them). */
+export type ModeName = 'normal' | 'code' | 'insert'
 
 /** An operation git stopped in the middle of, for the person to finish. */
 export type Operation = '' | 'merge' | 'rebase' | 'cherry-pick' | 'revert'
@@ -53,6 +62,8 @@ export type Repo = {
   /** Local branches other than the current one, most recent first. */
   branches: string[]
   operation: Operation
+  /** Why there is no repository: git missing, or the folder is not one. */
+  gitError: '' | 'missing' | 'not-repo'
 }
 
 /** The colors the pane paints with, from the Omarchy theme (neon without one). */
@@ -81,6 +92,6 @@ export type ThemeInfo = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo> }
+    'ide': { view: Shaped<View>; repo: Shaped<Repo>; theme: Shaped<ThemeInfo>; mode: Shaped<ModeName> }
   }
 }

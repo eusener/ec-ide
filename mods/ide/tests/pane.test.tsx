@@ -6,7 +6,7 @@ const PANE = {
   requestId: 'ide',
   props: {
     title: 'claude-ide',
-    isFocused: false,
+    isFocused: true,
     bodyColumns: 44,
     placement: 'dock',
     scroll: { offset: 0, bodyRows: 30 },
@@ -69,13 +69,18 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
 
   for (const surface of ['terminal', 'desktop'] as const) {
+    const first = await $.ui.mount({ ...PANE, surface })
+    await first.press({ key: 'refresh' })
+    // A drawing mounted while session.start's own refresh lands can keep the
+    // older tree: draw again once the data is in.
+    await first.unmount()
     const ui = await $.ui.mount({ ...PANE, surface })
-    await ui.press({ key: 'refresh' })
 
     // The header names the mod and the version its manifest states, and the
     // legend of the keys is drawn in the column.
-    expect((await ui.find({ key: 'brand' }))?.text).toContain('claude-ide v9.8.7')
-    expect((await ui.find({ key: 'nav-back' }))?.text).toContain('alt+h volta')
+    expect((await ui.find({ key: 'brand' }))?.text).toContain('── claude-ide v9.8.7 ')
+    expect((await ui.find({ key: 'key-down' }))?.text).toContain('desce')
+    expect((await ui.find({ key: 'key-down' }))?.props.hotkey).toBe('j')
 
     // Files: .git is hidden, and a press on a file opens Helix.
     expect(await ui.find({ key: 'dir:.git' })).toBeUndefined()
@@ -89,34 +94,29 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ])
     expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
 
-    // Keys: alt+↓ and alt+↑ walk the rows around the ends with no focus on
-    // the pane, alt+l opens the row under the cursor, alt+h leaves a folder.
+    // Keys in CODE: j and k walk the rows around the ends, l opens the row
+    // under the cursor, h leaves a folder. alt+0 is the brand's action.
     const cursor = async () =>
       (await ui.findAll({ type: 'Button' })).filter(found => found.text.startsWith('❯')).map(found => found.key)
-    expect((await ui.find({ key: 'nav-down' }))?.props['action']).toBe('app:diffFileListDown')
-    expect((await ui.find({ key: 'nav-down' }))?.props['hotkey']).toBe('j')
-    expect((await ui.find({ key: 'nav-focus' }))?.props['action']).toBe('diff:previousSource')
-    expect((await ui.find({ key: 'refresh' }))?.props['action']).toBe('help:dismiss')
+    expect((await ui.find({ key: 'key-down' }))?.props['hotkey']).toBe('j')
+    expect((await ui.find({ key: 'brand' }))?.props['action']).toBe('diff:previousSource')
+    expect((await ui.find({ key: 'refresh' }))?.props['hotkey']).toBe('r')
     expect(await cursor()).toEqual([])
-    await ui.press({ key: 'nav-down' })
+    await ui.press({ key: 'key-down' })
     expect(await cursor()).toEqual(['dir:src'])
-    await ui.press({ key: 'nav-down' })
-    await ui.press({ key: 'nav-down' })
-    await ui.press({ key: 'nav-up' })
+    await ui.press({ key: 'key-down' })
+    await ui.press({ key: 'key-down' })
+    await ui.press({ key: 'key-up' })
     expect(await cursor()).toEqual(['file:novo.md'])
     ran.length = 0
-    await ui.press({ key: 'nav-open' })
+    await ui.press({ key: 'key-open' })
     expect(ran[2]?.[4]).toBe("hx '/repo/novo.md'; exit")
-    await ui.press({ key: 'nav-up' })
-    await ui.press({ key: 'nav-open' })
+    await ui.press({ key: 'key-up' })
+    await ui.press({ key: 'key-open' })
     expect(await ui.find({ key: 'dir-up' })).toBeDefined()
-    await ui.press({ key: 'nav-back' })
+    await ui.press({ key: 'key-back' })
     expect(await ui.find({ key: 'dir-up' })).toBeUndefined()
     expect(await cursor()).toEqual(['dir:src'])
-    // The chord of the tab already shown asks for the keyboard.
-    opened.length = 0
-    await ui.press({ key: 'tab-files' })
-    expect(opened).toContainEqual(expect.objectContaining({ focus: true }))
 
     // Git: the staged file and the two pending ones, and a press stages one.
     await ui.press({ key: 'tab-git' })
@@ -125,7 +125,10 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     ran.length = 0
     await ui.press({ key: 'tree:src/app.ts' })
     expect(ran).toContainEqual(['git', 'add', '--', 'src/app.ts'])
-    expect((await ui.find({ key: 'message-focus' }))?.props['hotkey']).toBe('m')
+    expect((await ui.find({ key: 'key-insert' }))?.text).toContain('campo')
+    expect((await ui.find({ key: 'key-insert' }))?.props.hotkey).toBe('i')
+    expect((await ui.find({ key: 'key-generate' }))?.text).toContain('mensagem')
+    expect((await ui.find({ key: 'key-generate' }))?.props.hotkey).toBe('m')
     await ui.press({ key: 'message-focus' })
 
     // Merge: the other branches are offered, and the first press only arms.
@@ -144,6 +147,9 @@ test('the pane browses, stages, and opens Helix in a zoomed herdr pane', async (
     expect((await ui.find({ key: 'op-continue' }))?.text).toContain('continuar')
     expect(await ui.find({ key: 'tree:conflito.ts' })).toBeUndefined()
     ran.length = 0
+    await ui.press({ key: 'c-theirs:conflito.ts' })
+    expect(ran.some(argv => argv[1] === 'checkout')).toBe(false)
+    expect((await ui.find({ key: 'c-theirs:conflito.ts' }))?.text).toContain('deles? l de novo')
     await ui.press({ key: 'c-theirs:conflito.ts' })
     expect(ran).toContainEqual(['git', 'checkout', '--theirs', '--', 'conflito.ts'])
     expect(ran).toContainEqual(['git', 'add', '--', 'conflito.ts'])

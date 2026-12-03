@@ -5,22 +5,11 @@
     {
       "context": "Global",
       "bindings": {
+        "alt+0": "diff:previousSource",
         "alt+1": "app:toggleDiffNoiseFilter",
         "alt+2": "app:toggleDiffPreSession",
         "alt+3": "app:cycleDiffBase",
-        "alt+4": "app:toggleReplTab",
-        "alt+l": "diff:nextSource",
-        "alt+h": "diff:back",
-        "alt+0": "diff:previousSource",
-        "alt+r": "help:dismiss",
-        "alt+e": "diff:nextFile",
-        "alt+n": "diff:previousFile",
-        "alt+a": "historySearch:next",
-        "alt+u": "diff:dismiss",
-        "alt+m": "theme:editCustom",
-        "alt+g": "transcript:toggleShowAll",
-        "alt+c": "historySearch:cycleScope",
-        "alt+s": "theme:toggleSyntaxHighlighting"
+        "alt+4": "app:toggleReplTab"
       }
     }
   ]
