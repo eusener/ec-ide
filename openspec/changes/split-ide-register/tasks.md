@@ -48,7 +48,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 ## 3. Estado do repositório
 
-- [ ] 3.1 Mover para `hooks/repo.ts`:
+- [x] 3.1 Mover para `hooks/repo.ts`:
   - os atoms `view` e `repo`, com as mesmas chaves e `shape`;
   - `EMPTY_VIEW`, `EMPTY_REPO`, `REFRESH_MS` e `MAX_ENTRIES`;
   - `listEntries`;

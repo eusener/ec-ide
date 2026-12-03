@@ -53,7 +53,12 @@ A motivação está em proposal.md, em "Why". Como o código está hoje (ec-ide 
 
 O loader de hooks segue o `$` pelos imports só quando ele entra numa **função declarada** (`function nome($, …) { … }`). Passar `$` a uma arrow function importada (`export const f = ($) => …`) faz o módulo ser recusado na carga ("past an import $ is followed only into a function declaration"). Dentro de uma função declarada, closures que usam `$` são aceitas (é o que `runner` faz em `project/collect.ts`).
 
+Segunda regra, achada na tarefa 3.1: `read($, x)` e `update($, x, …)` só aceitam um atom criado **no mesmo arquivo** ("a const of this file"), para que o loader liste o que cada módulo lê e escreve. Um atom importado é recusado na carga.
+
 Consequências para as decisões abaixo:
+
+- Cada atom é lido e escrito só no módulo dono. Os outros módulos usam funções de acesso declaradas ali: `readView($)`, `readRepo($)` e `patch($, …)` em `repo.ts`; `readMode($)` e `readClosed($)` em `mode.ts`. A leitura feita dentro dessas funções inscreve o desenho que as chama, como antes.
+- `PLUGIN` fica em `repo.ts`, porque o log de erro do refresh o usa e `repo.ts` não pode importar `mode.ts`. `mode.ts` o reexporta.
 
 - Toda função exportada que recebe `$` é escrita como `function`. As que não recebem `$` podem continuar arrow.
 - O `PaneCtx` **não carrega `$`**. Cada parte do painel recebe `$` como primeiro parâmetro (`function filesTab($: Engine, ctx: PaneCtx)`). Os auxiliares do contexto que precisam de `$` (`enter`, `backToCode`, `setTab`, `refreshAll`) são closures criadas por `makeCtx($, …)`, que também é uma função declarada.

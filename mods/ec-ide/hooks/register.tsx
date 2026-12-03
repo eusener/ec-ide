@@ -18,6 +18,7 @@ import { drawProjectTab } from './project/tab.js'
 import { FILE_ICONS, ICON } from './icons.js'
 import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
+import { PLUGIN, REFRESH_MS, busy, fail, patch, readRepo, readView, refresh } from './repo.js'
 import {
   MAX_BRANCHES,
   generateMessage,
@@ -41,47 +42,8 @@ import type { Seg } from './ui-kit.js'
 
 type Engine = EngineInterface
 
-const PLUGIN = 'ec-ide'
 const PANE = 'ec-ide'
 const TITLE = 'ec-ide'
-const REFRESH_MS = 6000
-const MAX_ENTRIES = 300
-const EMPTY_VIEW: View = {
-  tab: 'files',
-  dir: '',
-  diffPath: '',
-  message: '',
-  busy: '',
-  armed: '',
-  cursor: '',
-  help: false,
-  filter: '',
-  isFiltering: false,
-}
-
-const EMPTY_REPO: Repo = {
-  root: '',
-  isRepo: false,
-  branch: '',
-  hasUpstream: false,
-  ahead: 0,
-  behind: 0,
-  changes: [],
-  worktrees: [],
-  entries: [],
-  diff: '',
-  branches: [],
-  operation: '',
-  gitError: '',
-}
-
-// Change a tag when its value's fields change: a reload keeps what was stored.
-const view = atom({ plugin: 'ec-ide', key: 'view' } as const, EMPTY_VIEW, {
-  shape: 'view-3',
-})
-const repo = atom({ plugin: 'ec-ide', key: 'repo' } as const, EMPTY_REPO, {
-  shape: 'repo-3',
-})
 // NORMAL (the prompt has the keys), CODE (the pane has them), INSERT (a field has them).
 const modeAtom = atom({ plugin: 'ec-ide', key: 'mode' } as const, 'normal' as ModeName, { shape: 'mode-1' })
 // True after [-], `-` or the command closed the pane: a row above the prompt offers the way back.
@@ -121,24 +83,6 @@ const followTheme = async ($: Engine, isForced = false) => {
 // key does not redraw the pane under the field; a reload falls back to the
 // stored message.
 let draft: string | undefined
-let refreshing: Promise<void> | undefined
-let isRefreshAgain = false
-const listEntries = async ($: Engine, folder: string): Promise<Entry[]> => {
-  try {
-    const listed = await $.fs.list(folder)
-
-    return listed
-      .filter(entry => entry.name !== '.git')
-      .map(entry => ({ name: entry.name, isDir: entry.kind === 'dir' }))
-      .sort((a, b) =>
-        a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1,
-      )
-      .slice(0, MAX_ENTRIES)
-  } catch {
-    return []
-  }
-}
-
 /** Reads the project (collect.ts) and writes the atom only when it changed. */
 async function refreshOverview($: Engine): Promise<void> {
   try {
@@ -150,111 +94,6 @@ async function refreshOverview($: Engine): Promise<void> {
   } catch (error) {
     $.ui.log(`${PLUGIN}: overview: ${String(error)}`, { to: 'debug' })
   }
-}
-
-/**
- * Reads the disk and git again, and writes only what changed. A call while
- * one runs asks for one more round and waits for it, so whoever asked sees
- * fresh data when it settles.
- */
-const refresh = ($: Engine): Promise<void> => {
-  if (refreshing !== undefined) {
-    isRefreshAgain = true
-
-    return refreshing
-  }
-  refreshing = (async () => {
-    do {
-      isRefreshAgain = false
-      await refreshOnce($)
-    } while (isRefreshAgain)
-  })().finally(() => {
-    refreshing = undefined
-  })
-
-  return refreshing
-}
-
-const refreshOnce = async ($: Engine): Promise<void> => {
-  try {
-    const cwd = await $.session.cwd()
-    const top = await git($, cwd, ['rev-parse', '--show-toplevel'])
-    const isRepo = top.exitCode === 0 && top.stdout.trim() !== ''
-    const root = isRepo ? top.stdout.trim() : cwd
-    const chosen = await read($, view)
-    const fresh: Repo = { ...EMPTY_REPO, root, isRepo }
-    // -1: the process never started (run() caught it); 127: the shell's "not found".
-    fresh.gitError = isRepo ? '' : top.exitCode === -1 || top.exitCode === 127 ? 'missing' : 'not-repo'
-
-    if (isRepo) {
-      const [status, numstat, trees, heads, operation] = await Promise.all([
-        git($, root, ['status', '--porcelain=v1', '-b', '-z', '-uall']),
-        git($, root, ['diff', '--numstat', 'HEAD']),
-        git($, root, ['worktree', 'list', '--porcelain']),
-        git($, root, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads']),
-        readOperation(gitIn($, root), path => $.fs.exists(path), root),
-      ])
-      Object.assign(fresh, parseStatus(status.stdout))
-      fresh.operation = operation
-      fresh.branches = heads.stdout
-        .split('\n')
-        .filter(name => name !== '' && name !== fresh.branch)
-        .slice(0, MAX_BRANCHES)
-      const counts = new Map<string, readonly [number, number]>()
-
-      for (const line of numstat.stdout.split('\n')) {
-        const [added, removed, path] = line.split('\t')
-
-        if (path !== undefined) {
-          counts.set(path, [Number(added) || 0, Number(removed) || 0])
-        }
-      }
-      fresh.changes = fresh.changes.map(change => {
-        const [added, removed] = counts.get(change.path) ?? [0, 0]
-
-        return { ...change, added, removed }
-      })
-      fresh.worktrees = parseWorktrees(trees.stdout, root)
-      fresh.diff = await readDiff(
-        gitIn($, root),
-        fresh.changes.find(change => change.path === chosen.diffPath),
-        chosen.diffPath,
-      )
-    }
-    fresh.entries = await listEntries($, join(root, chosen.dir))
-    const before = JSON.stringify(await read($, repo))
-
-    if (JSON.stringify(fresh) !== before) {
-      await update($, repo, () => fresh)
-    }
-  } catch (error) {
-    $.ui.log(`${PLUGIN}: ${String(error)}`, { to: 'debug' })
-  }
-}
-
-const patch = ($: Engine, change: Partial<View>): Promise<View> =>
-  update($, view, current => ({ ...current, ...change }))
-
-/** Runs one action under a busy line, tells a failure, then reads again. */
-const busy = async ($: Engine, line: string, action: () => Promise<void>): Promise<void> => {
-  await patch($, { busy: line })
-
-  try {
-    await action()
-  } catch (error) {
-    $.ui.toast(`${ICON.warn} ${String(error)}`)
-  }
-  await patch($, { busy: '' })
-  await refresh($)
-}
-
-const fail = ($: Engine, what: string, ran: Ran): boolean => {
-  if (ran.exitCode === 0) {
-    return false
-  }
-  $.ui.toast(`${ICON.warn} ${what}: ${firstLine(ran.stderr || ran.stdout) || `saiu com ${ran.exitCode}`}`)
-
-  return true
 }
 
 /**
@@ -393,13 +232,13 @@ const setMode = async ($: Engine, mode: ModeName): Promise<void> => {
 const syncMode = async ($: Engine): Promise<void> => {
   const panes = await $.ui.panes().catch(() => [])
   const isFocused = panes.some(pane => pane.id === PANE && pane.isFocused)
-  const chosen = await read($, view)
+  const chosen = await readView($)
 
   if (!isFocused) {
     insertField = ''
   }
   if (wasFocused && !isFocused && (chosen.armed !== '' || chosen.help || chosen.isFiltering)) {
-    await update($, view, now => ({ ...now, armed: '', help: false, isFiltering: false }))
+    await patch($, { armed: '', help: false, isFiltering: false })
   }
   wasFocused = isFocused
   await setMode($, !isFocused ? 'normal' : insertField !== '' ? 'insert' : 'code')
@@ -578,8 +417,8 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Input, Code } = $.ui.resolve(e)
-    const chosen = await read($, view)
-    const state = await read($, repo)
+    const chosen = await readView($)
+    const state = await readRepo($)
     const info = await read($, overview)
     const version = await readVersion($)
     const width = Math.max(20, e.props.bodyColumns)
