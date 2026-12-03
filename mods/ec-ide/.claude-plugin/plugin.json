@@ -1,6 +1,6 @@
 {
   "name": "ec-ide",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Coluna lateral neon com abas de arquivos, diffs, worktrees e git (commit com mensagem automática), abrindo arquivos no Helix.",
   "types": "./types/index.d.ts"
 }
