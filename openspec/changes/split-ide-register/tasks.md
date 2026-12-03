@@ -72,7 +72,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
   - suíte verde, em especial "the status line shows only the mode, and ec-ide.mode follows it" e "- closes the pane…";
   - `grep -n "^let " mods/ec-ide/hooks/register.tsx`, que só deve achar `draft`, porque ele sai na 6.5;
   - `grep -n "export let" mods/ec-ide/hooks/*.ts`, sem resultado.
-- [ ] 4.2 Mover `openHelix` para `hooks/helix.ts`; verificar com suíte verde, em especial "the pane browses, stages, and opens Helix in a zoomed herdr pane"
+- [x] 4.2 Mover `openHelix` para `hooks/helix.ts`; verificar com suíte verde, em especial "the pane browses, stages, and opens Helix in a zoomed herdr pane"
 - [ ] 4.3 Atualizar a seção "Código" do README com `mode.ts`, `helix.ts` e `version.ts`; verificar que os caminhos existem
 
 ## 5. Contexto do painel, cursor e filtro
