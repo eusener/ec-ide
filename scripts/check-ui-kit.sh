@@ -10,7 +10,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 dir=${1:?"diga a pasta do mod"}
 copy=$root/$dir/hooks/ui-kit.ts
-origin=$root/../claude-project-glance/hooks/ui-kit.ts
+origin=$root/../claude-project-glance/mods/project-glance/hooks/ui-kit.ts
 
 [ -f "$copy" ] || exit 0
 if [ ! -f "$origin" ]; then
@@ -18,7 +18,7 @@ if [ ! -f "$origin" ]; then
   exit 0
 fi
 if ! cmp -s "$copy" "$origin"; then
-  echo "✘ $dir/hooks/ui-kit.ts difere da origem em claude-project-glance/hooks/ui-kit.ts." >&2
+  echo "✘ $dir/hooks/ui-kit.ts difere da origem em claude-project-glance/mods/project-glance/hooks/ui-kit.ts." >&2
   echo "  Edite a origem e copie: cp $origin $copy" >&2
   exit 1
 fi
