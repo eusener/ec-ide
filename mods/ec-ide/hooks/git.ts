@@ -200,3 +200,77 @@ export function generateMessage($: Engine, root: string): Promise<string | undef
     return cleanMessage(answer.text)
   })()
 }
+
+// ── Operations ──────────────────────────────────────────────────────────────
+// Each one runs what the pane asks and gives back what git said: telling the
+// person (toasts), the two presses and reading again stay with the pane.
+
+export const stage = (git: Git, path: string): Promise<Ran> => git(['add', '--', path])
+export const unstage = (git: Git, path: string): Promise<Ran> => git(['restore', '--staged', '--', path])
+export const stageAll = (git: Git): Promise<Ran> => git(['add', '-A'])
+export const unstageAll = (git: Git): Promise<Ran> => git(['restore', '--staged', '--', '.'])
+export const commit = (git: Git, message: string): Promise<Ran> => git(['commit', '-m', message], 60000)
+
+/** A branch without an upstream gets one on origin. */
+export const push = (git: Git, on: { hasUpstream: boolean; branch: string }): Promise<Ran> =>
+  git(on.hasUpstream ? ['push'] : ['push', '-u', 'origin', on.branch], 120000)
+
+export const fetchAll = (git: Git): Promise<Ran> => git(['fetch', '--all', '--prune'], 120000)
+/** Merge, not rebase, and git's own message. */
+export const pull = (git: Git): Promise<Ran> => git(['pull', '--no-rebase', '--no-edit'], 120000)
+export const merge = (git: Git, branch: string): Promise<Ran> => git(['merge', '--no-edit', branch], 120000)
+
+/** Continues the operation with git's own message: an editor would hang the pane. */
+export const proceed = (git: Git, operation: Operation): Promise<Ran> =>
+  git(operation === 'merge' ? ['commit', '--no-edit'] : ['-c', 'core.editor=true', operation, '--continue'], 120000)
+
+export const abort = (git: Git, operation: Operation): Promise<Ran> => git([operation, '--abort'], 60000)
+
+/**
+ * Keeps one side of a conflicted file whole. A side that deleted the file
+ * keeps the deletion (rm); otherwise checkout that side, then add. Gives back
+ * the step that failed, or the last one.
+ */
+export const keepSide = async (
+  git: Git,
+  change: Change,
+  side: 'ours' | 'theirs',
+): Promise<{ step: 'rm' | 'checkout' | 'add'; ran: Ran }> => {
+  const isDeleted = side === 'ours' ? change.x === 'D' : change.y === 'D'
+
+  if (isDeleted) {
+    return { step: 'rm', ran: await git(['rm', '--quiet', '--', change.path]) }
+  }
+  const checkedOut = await git(['checkout', `--${side}`, '--', change.path])
+
+  if (checkedOut.exitCode !== 0) {
+    return { step: 'checkout', ran: checkedOut }
+  }
+
+  return { step: 'add', ran: await git(['add', '--', change.path]) }
+}
+
+export const markResolved = (git: Git, path: string): Promise<Ran> => git(['add', '-A', '--', path])
+
+export type Added = { kind: 'invalid' } | { kind: 'failed'; ran: Ran } | { kind: 'done'; target: string }
+
+/** A worktree beside the main one (`<main>-<branch>`), on the branch if it exists, else on a new one. */
+export const addWorktree = async (git: Git, on: { main: string; branch: string }): Promise<Added> => {
+  const { main, branch } = on
+  const valid = await git(['check-ref-format', '--branch', branch])
+
+  if (valid.exitCode !== 0) {
+    return { kind: 'invalid' }
+  }
+  const target = `${main}-${branch.replaceAll('/', '-')}`
+  const exists = await git(['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])
+  const added = await git(
+    exists.exitCode === 0 ? ['worktree', 'add', target, branch] : ['worktree', 'add', '-b', branch, target],
+    120000,
+  )
+
+  return added.exitCode === 0 ? { kind: 'done', target } : { kind: 'failed', ran: added }
+}
+
+/** No --force: git refuses a worktree that holds work. */
+export const removeWorktree = (git: Git, path: string): Promise<Ran> => git(['worktree', 'remove', path], 60000)

@@ -34,6 +34,7 @@ import {
   run,
 } from './git.js'
 import type { Ran } from './git.js'
+import * as ops from './git.js'
 import { ENTER_ACTION, ENTER_CHORD, OTHER_TABS, RUN_CHORDS, RUN_TABS, TABS, TAB_DIGITS, labelsOf } from './tabs.js'
 import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
@@ -1012,26 +1013,14 @@ export const register: Register = on => {
           return
         }
         await backToCode('tree-focus')
-        const valid = await git($, state.root, ['check-ref-format', '--branch', branch])
+        const added = await ops.addWorktree(gitIn($, state.root), { main, branch })
 
-        if (valid.exitCode !== 0) {
+        if (added.kind === 'invalid') {
           $.ui.toast(`${ICON.warn} "${branch}" não é um nome de branch válido`)
-
-          return
-        }
-        const target = `${main}-${branch.replaceAll('/', '-')}`
-        const exists = await git($, state.root, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])
-        const added = await git(
-          $,
-          state.root,
-          exists.exitCode === 0
-            ? ['worktree', 'add', target, branch]
-            : ['worktree', 'add', '-b', branch, target],
-          120000,
-        )
-
-        if (!fail($, 'worktree', added)) {
-          $.ui.toast(`${ICON.trees} worktree criada em ${target}`)
+        } else if (added.kind === 'failed') {
+          fail($, 'worktree', added.ran)
+        } else {
+          $.ui.toast(`${ICON.trees} worktree criada em ${added.target}`)
         }
       })
 
@@ -1052,7 +1041,7 @@ export const register: Register = on => {
         await busy($, 'removendo worktree…', async () => {
           await patch($, { armed: '' })
           // No --force: git refuses a worktree that holds work.
-          const removed = await git($, state.root, ['worktree', 'remove', tree.path], 60000)
+          const removed = await ops.removeWorktree(gitIn($, state.root), tree.path)
 
           if (!fail($, 'worktree', removed)) {
             $.ui.toast(`${ICON.trash} worktree removida`)
@@ -1119,19 +1108,19 @@ export const register: Register = on => {
 
       const stage = (path: string) =>
         busy($, 'stage…', async () => {
-          fail($, 'git add', await git($, state.root, ['add', '--', path]))
+          fail($, 'git add', await ops.stage(gitIn($, state.root), path))
         })
       const unstage = (path: string) =>
         busy($, 'unstage…', async () => {
-          fail($, 'git restore', await git($, state.root, ['restore', '--staged', '--', path]))
+          fail($, 'git restore', await ops.unstage(gitIn($, state.root), path))
         })
       const stageAll = () =>
         busy($, 'stage…', async () => {
-          fail($, 'git add', await git($, state.root, ['add', '-A']))
+          fail($, 'git add', await ops.stageAll(gitIn($, state.root)))
         })
       const unstageAll = () =>
         busy($, 'unstage…', async () => {
-          fail($, 'git restore', await git($, state.root, ['restore', '--staged', '--', '.']))
+          fail($, 'git restore', await ops.unstageAll(gitIn($, state.root)))
         })
 
       const generate = () =>
@@ -1174,7 +1163,7 @@ export const register: Register = on => {
 
             return
           }
-          const done = await git($, state.root, ['commit', '-m', message], 60000)
+          const done = await ops.commit(gitIn($, state.root), message)
 
           if (!fail($, 'commit', done)) {
             draft = ''
@@ -1185,12 +1174,7 @@ export const register: Register = on => {
 
       const push = () =>
         busy($, 'push…', async () => {
-          const pushed = await git(
-            $,
-            state.root,
-            state.hasUpstream ? ['push'] : ['push', '-u', 'origin', state.branch],
-            120000,
-          )
+          const pushed = await ops.push(gitIn($, state.root), state)
 
           if (!fail($, 'push', pushed)) {
             $.ui.toast(`${ICON.push} push de ${state.branch} feito`)
@@ -1199,7 +1183,7 @@ export const register: Register = on => {
 
       const fetch = () =>
         busy($, 'fetch…', async () => {
-          if (!fail($, 'fetch', await git($, state.root, ['fetch', '--all', '--prune'], 120000))) {
+          if (!fail($, 'fetch', await ops.fetchAll(gitIn($, state.root)))) {
             $.ui.toast(`${ICON.fetch} fetch feito`)
           }
         })
@@ -1227,7 +1211,7 @@ export const register: Register = on => {
 
             return
           }
-          const pulled = await git($, state.root, ['pull', '--no-rebase', '--no-edit'], 120000)
+          const pulled = await ops.pull(gitIn($, state.root))
 
           if (!(await toldConflicts('pull', pulled))) {
             $.ui.toast(`${ICON.pull} pull de ${state.branch} feito`)
@@ -1243,7 +1227,7 @@ export const register: Register = on => {
         }
         await busy($, `merge de ${branch}…`, async () => {
           await patch($, { armed: '' })
-          const merged = await git($, state.root, ['merge', '--no-edit', branch], 120000)
+          const merged = await ops.merge(gitIn($, state.root), branch)
 
           if (!(await toldConflicts('merge', merged))) {
             $.ui.toast(`${ICON.merge} ${branch} entrou em ${state.branch}`)
@@ -1259,14 +1243,7 @@ export const register: Register = on => {
 
             return
           }
-          const ran = await git(
-            $,
-            state.root,
-            operation === 'merge'
-              ? ['commit', '--no-edit']
-              : ['-c', 'core.editor=true', operation, '--continue'],
-            120000,
-          )
+          const ran = await ops.proceed(gitIn($, state.root), operation)
 
           if (!(await toldConflicts(operation, ran))) {
             $.ui.toast(`${ICON.check} ${operation} concluído`)
@@ -1282,7 +1259,7 @@ export const register: Register = on => {
         await busy($, `abortando ${operation}…`, async () => {
           await patch($, { armed: '' })
 
-          if (!fail($, `${operation} --abort`, await git($, state.root, [operation, '--abort'], 60000))) {
+          if (!fail($, `${operation} --abort`, await ops.abort(gitIn($, state.root), operation))) {
             $.ui.toast(`${ICON.stop} ${operation} abortado`)
           }
         })
@@ -1298,14 +1275,9 @@ export const register: Register = on => {
         }
         await busy($, side === 'ours' ? 'mantendo o nosso…' : 'mantendo o deles…', async () => {
           await patch($, { armed: '' })
-          const isDeleted = side === 'ours' ? change.x === 'D' : change.y === 'D'
-          const ran = isDeleted
-            ? await git($, state.root, ['rm', '--quiet', '--', change.path])
-            : await git($, state.root, ['checkout', `--${side}`, '--', change.path])
+          const kept = await ops.keepSide(gitIn($, state.root), change, side)
 
-          if (!fail($, 'git checkout', ran) && !isDeleted) {
-            fail($, 'git add', await git($, state.root, ['add', '--', change.path]))
-          }
+          fail($, kept.step === 'add' ? 'git add' : 'git checkout', kept.ran)
         })
       }
 
@@ -1325,7 +1297,7 @@ export const register: Register = on => {
 
             return
           }
-          fail($, 'git add', await git($, state.root, ['add', '-A', '--', change.path]))
+          fail($, 'git add', await ops.markResolved(gitIn($, state.root), change.path))
         })
 
       const message = () => void focusField($, 'message')

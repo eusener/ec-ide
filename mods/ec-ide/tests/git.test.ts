@@ -1,14 +1,29 @@
 import { expect, test } from 'claude-code/testing'
 
 import {
+  abort,
+  addWorktree,
   buildPrompt,
   cleanMessage,
+  commit,
+  fetchAll,
   hasConflictMarkers,
+  keepSide,
+  markResolved,
+  merge,
   parseStatus,
   parseWorktrees,
+  proceed,
+  pull,
+  push,
   readDiff,
   readOperation,
   readStaged,
+  removeWorktree,
+  stage,
+  stageAll,
+  unstage,
+  unstageAll,
 } from '../hooks/git.js'
 import type { Git, Ran } from '../hooks/git.js'
 
@@ -169,4 +184,120 @@ test('cleanMessage drops code fences and Co-Authored-By lines', () => {
   expect(cleanMessage('```text\nfeat: algo\n\n- um\nCo-Authored-By: X <x@y>\n```')).toBe('feat: algo\n\n- um')
   expect(cleanMessage('  fix: outro  ')).toBe('fix: outro')
   expect(cleanMessage('feat: x\n  co-authored-by: y')).toBe('feat: x')
+})
+
+// ── Operations: argv and timeout as in 0.8.0 ────────────────────────────────
+
+const ok = (): ReturnType<typeof fake> => fake()
+const change = (path: string, x: string, y: string) => ({ path, x, y, added: 0, removed: 0 })
+
+test('stage, unstage and their all-at-once forms', async () => {
+  const g = ok()
+  await stage(g.runner, 'a.ts')
+  await unstage(g.runner, 'a.ts')
+  await stageAll(g.runner)
+  await unstageAll(g.runner)
+
+  expect(g.calls).toEqual([
+    { args: ['add', '--', 'a.ts'], timeoutMs: undefined },
+    { args: ['restore', '--staged', '--', 'a.ts'], timeoutMs: undefined },
+    { args: ['add', '-A'], timeoutMs: undefined },
+    { args: ['restore', '--staged', '--', '.'], timeoutMs: undefined },
+  ])
+})
+
+test('commit, fetch, pull and merge', async () => {
+  const g = ok()
+  await commit(g.runner, 'feat: x')
+  await fetchAll(g.runner)
+  await pull(g.runner)
+  await merge(g.runner, 'feature/x')
+
+  expect(g.calls).toEqual([
+    { args: ['commit', '-m', 'feat: x'], timeoutMs: 60000 },
+    { args: ['fetch', '--all', '--prune'], timeoutMs: 120000 },
+    { args: ['pull', '--no-rebase', '--no-edit'], timeoutMs: 120000 },
+    { args: ['merge', '--no-edit', 'feature/x'], timeoutMs: 120000 },
+  ])
+})
+
+test('push: plain with an upstream, setting it on origin without one', async () => {
+  const g = ok()
+  await push(g.runner, { hasUpstream: true, branch: 'main' })
+  await push(g.runner, { hasUpstream: false, branch: 'feature/x' })
+
+  expect(g.calls).toEqual([
+    { args: ['push'], timeoutMs: 120000 },
+    { args: ['push', '-u', 'origin', 'feature/x'], timeoutMs: 120000 },
+  ])
+})
+
+test('proceed takes git’s own message; abort; markResolved', async () => {
+  const g = ok()
+  await proceed(g.runner, 'merge')
+  await proceed(g.runner, 'rebase')
+  await abort(g.runner, 'cherry-pick')
+  await markResolved(g.runner, 'a.ts')
+
+  expect(g.calls).toEqual([
+    { args: ['commit', '--no-edit'], timeoutMs: 120000 },
+    { args: ['-c', 'core.editor=true', 'rebase', '--continue'], timeoutMs: 120000 },
+    { args: ['cherry-pick', '--abort'], timeoutMs: 60000 },
+    { args: ['add', '-A', '--', 'a.ts'], timeoutMs: undefined },
+  ])
+})
+
+test('keepSide: a side that deleted the file keeps the deletion; otherwise checkout, then add', async () => {
+  const deleted = ok()
+  const gone = await keepSide(deleted.runner, change('a.ts', 'D', 'U'), 'ours')
+  expect(deleted.calls).toEqual([{ args: ['rm', '--quiet', '--', 'a.ts'], timeoutMs: undefined }])
+  expect(gone.step).toBe('rm')
+  expect(gone.ran.exitCode).toBe(0)
+
+  const kept = ok()
+  const done = await keepSide(kept.runner, change('a.ts', 'U', 'U'), 'theirs')
+  expect(kept.calls).toEqual([
+    { args: ['checkout', '--theirs', '--', 'a.ts'], timeoutMs: undefined },
+    { args: ['add', '--', 'a.ts'], timeoutMs: undefined },
+  ])
+  expect(done.step).toBe('add')
+
+  const failing = fake(line => (line.startsWith('checkout') ? { exitCode: 1, stderr: 'error: path' } : {}))
+  const stopped = await keepSide(failing.runner, change('a.ts', 'U', 'U'), 'ours')
+  expect(failing.calls.map(call => call.args[0])).toEqual(['checkout'])
+  expect(stopped).toEqual({ step: 'checkout', ran: { exitCode: 1, stdout: '', stderr: 'error: path' } })
+})
+
+test('addWorktree: refuses a bad name, reuses a branch, or makes a new one beside the main tree', async () => {
+  const bad = fake(line => (line.startsWith('check-ref-format') ? { exitCode: 1 } : {}))
+  expect(await addWorktree(bad.runner, { main: '/repo', branch: 'a..b' })).toEqual({ kind: 'invalid' })
+  expect(bad.calls).toEqual([{ args: ['check-ref-format', '--branch', 'a..b'], timeoutMs: undefined }])
+
+  const existing = ok()
+  expect(await addWorktree(existing.runner, { main: '/repo', branch: 'feature/x' })).toEqual({
+    kind: 'done',
+    target: '/repo-feature-x',
+  })
+  expect(existing.calls).toEqual([
+    { args: ['check-ref-format', '--branch', 'feature/x'], timeoutMs: undefined },
+    { args: ['show-ref', '--verify', '--quiet', 'refs/heads/feature/x'], timeoutMs: undefined },
+    { args: ['worktree', 'add', '/repo-feature-x', 'feature/x'], timeoutMs: 120000 },
+  ])
+
+  const fresh = fake(line => (line.startsWith('show-ref') ? { exitCode: 1 } : {}))
+  await addWorktree(fresh.runner, { main: '/repo', branch: 'nova' })
+  expect(fresh.calls[2]).toEqual({ args: ['worktree', 'add', '-b', 'nova', '/repo-nova'], timeoutMs: 120000 })
+
+  const broken = fake(line => (line.startsWith('worktree') ? { exitCode: 128, stderr: 'fatal: exists' } : {}))
+  expect(await addWorktree(broken.runner, { main: '/repo', branch: 'nova' })).toEqual({
+    kind: 'failed',
+    ran: { exitCode: 128, stdout: '', stderr: 'fatal: exists' },
+  })
+})
+
+test('removeWorktree never forces', async () => {
+  const g = ok()
+  await removeWorktree(g.runner, '/repo-x')
+
+  expect(g.calls).toEqual([{ args: ['worktree', 'remove', '/repo-x'], timeoutMs: 60000 }])
 })

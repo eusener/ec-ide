@@ -56,5 +56,17 @@ e o desenho quebra); desfeita com git checkout. Quem prende o valor de cada aç�
 (pass) buildPrompt cuts the diff at 14000 characters and says so
 (pass) cleanMessage drops code fences and Co-Authored-By lines
 
+# 2.7 tests/git.test.ts (operações, argv e timeout da 0.8.0)
+(pass) stage, unstage and their all-at-once forms
+(pass) commit, fetch, pull and merge
+(pass) push: plain with an upstream, setting it on origin without one
+(pass) proceed takes git’s own message; abort; markResolved
+(pass) keepSide: a side that deleted the file keeps the deletion; otherwise checkout, then add
+(pass) addWorktree: refuses a bad name, reuses a branch, or makes a new one beside the main tree
+(pass) removeWorktree never forces
+
+Nota da 2.7: o grep de verificação só acha `['worktree', 'list', '--porcelain']`,
+uma leitura do refreshOnce (não é operação); ela sai do register.tsx com o refreshOnce na 3.1.
+
 ## register.tsx na main
 linhas: 1965
