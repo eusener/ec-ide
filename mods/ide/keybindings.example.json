@@ -5,11 +5,11 @@
     {
       "context": "Global",
       "bindings": {
-        "alt+0": "diff:previousSource",
-        "alt+1": "app:toggleDiffNoiseFilter",
-        "alt+2": "app:toggleDiffPreSession",
-        "alt+3": "app:cycleDiffBase",
-        "alt+4": "app:toggleReplTab"
+        "ctrl+x 0": "diff:previousSource",
+        "ctrl+x 1": "app:toggleDiffNoiseFilter",
+        "ctrl+x 2": "app:toggleDiffPreSession",
+        "ctrl+x 3": "app:cycleDiffBase",
+        "ctrl+x 4": "app:toggleReplTab"
       }
     }
   ]

@@ -176,7 +176,7 @@ test('NORMAL: header rule without folder or branch, numbered tabs, entry chords'
   expect(tabs?.text).toContain('1 Arquivos')
   expect(tabs?.text).toContain('4 Git')
   expect(tabs?.text).not.toContain(':')
-  expect((await ui.find({ key: 'key-enter' }))?.text).toBe('alt+0 entrar · alt+1-4 abas')
+  expect((await ui.find({ key: 'key-enter' }))?.text).toBe('ctrl+x 0 entrar · ctrl+x 1-4 abas')
 
   for (const one of await ui.findAll({ type: 'Text' })) {
     const { color, backgroundColor } = one.props as { color?: string; backgroundColor?: string }
@@ -521,7 +521,7 @@ test('- closes the pane into a row above the prompt; the row reopens it focused'
 
   const band = await bandOf($)
   const row = await band.find({ key: 'reopen' })
-  expect(row?.text).toBe('── claude-ide [+] alt+0 abre')
+  expect(row?.text).toBe('── claude-ide [+] ctrl+x 0 abre')
   w.opened.length = 0
   await band.press({ key: 'reopen' })
   expect(w.opened.some(one => one.focus === true)).toBe(true)

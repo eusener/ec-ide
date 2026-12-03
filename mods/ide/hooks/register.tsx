@@ -547,6 +547,13 @@ const openPane = async ($: Engine, isFocusAsked = false) => {
   await update($, closedAtom, () => false)
 }
 
+/** A tab chord from a hidden dock tab: brings the pane forward on that tab, in CODE (only a focused open shows a hidden tab). */
+const showTab = async ($: Engine, tab: Tab): Promise<void> => {
+  await patch($, { tab })
+  await openPane($, true)
+  await syncMode($)
+}
+
 /**
  * Collapses the pane: closes the dock (the conversation takes the whole width)
  * and leaves the way back in one row above the prompt. Tab, cursor and filter stay in
@@ -717,6 +724,11 @@ export const register: Register = on => {
           <Button key="enter-hidden" plain action={'diff:previousSource'} onPress={() => openPane($, true)}>
             <Text> </Text>
           </Button>
+          {([['files', 'app:toggleDiffNoiseFilter'], ['diff', 'app:toggleDiffPreSession'], ['trees', 'app:cycleDiffBase'], ['git', 'app:toggleReplTab']] as const).map(([tab, action]) => (
+            <Button key={`tab-hidden-${tab}`} plain action={action} onPress={() => showTab($, tab)}>
+              <Text> </Text>
+            </Button>
+          ))}
         </Box>
       )
     }
@@ -727,7 +739,7 @@ export const register: Register = on => {
           <Text color={TONE.dim}>── </Text>
           <Text color={TONE.brand}>{TITLE} </Text>
           <Text color={TONE.dim}>[+] </Text>
-          <Text color={TONE.brand}>alt+0</Text>
+          <Text color={TONE.brand}>ctrl+x 0</Text>
           <Text color={TONE.dim}> abre</Text>
         </Button>
       </Box>
@@ -801,7 +813,7 @@ export const register: Register = on => {
     }
 
     // A mod has no key of its own from the prompt: each tab borrows an engine
-    // action the person binds to alt+1..4 in ~/.claude/keybindings.json. The
+    // action the person binds to ctrl+x 1..4 in ~/.claude/keybindings.json. The
     // chord of a hidden tab switches and keeps the mode; of the tab on show,
     // it enters CODE.
     const TABS: readonly (readonly [Tab, string, string])[] = [
@@ -840,7 +852,7 @@ export const register: Register = on => {
     const header = (
       <Box flexDirection="column">
         <Box key="header" flexDirection="row" height={1} overflow="hidden">
-          {/* alt+0 borrows diff:previousSource: from the prompt, it enters CODE. */}
+          {/* ctrl+x 0 borrows diff:previousSource: from the prompt, it enters CODE. */}
           <Button key="brand" plain action="diff:previousSource" onPress={enter}>
             <Text wrap="truncate-end">{head.slice(0, -1).map(seg => segText(seg))}</Text>
           </Button>
@@ -1790,8 +1802,8 @@ export const register: Register = on => {
             Pelo prompt
           </Text>
         </Box>
-        {helpLine('alt+0', 'entra no CODE', 'h-enter')}
-        {helpLine('alt+1-4', 'Arquivos · Diffs · Trees · Git (a aba à mostra entra no CODE)', 'h-chords')}
+        {helpLine('ctrl+x 0', 'entra no CODE', 'h-enter')}
+        {helpLine('ctrl+x 1-4', 'Arquivos · Diffs · Trees · Git (a aba à mostra entra no CODE)', 'h-chords')}
       </Box>
     )
 
@@ -1832,9 +1844,9 @@ export const register: Register = on => {
           <Box key="keys" flexDirection="row" height={1} overflow="hidden">
             <Button key="key-enter" plain onPress={enter}>
               <Text wrap="truncate-end">
-                <Text color={TONE.brand}>alt+0</Text>
+                <Text color={TONE.brand}>ctrl+x 0</Text>
                 <Text color={TONE.dim}> entrar · </Text>
-                <Text color={TONE.brand}>alt+1-4</Text>
+                <Text color={TONE.brand}>ctrl+x 1-4</Text>
                 <Text color={TONE.dim}> abas</Text>
               </Text>
             </Button>

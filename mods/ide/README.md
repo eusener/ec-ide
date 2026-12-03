@@ -5,7 +5,7 @@ Coluna lateral com quatro abas (arquivos, diffs, worktrees e git), nas cores da 
 A primeira linha é a régua `── claude-ide v<versão> ───`, com a etiqueta `CODE` (ou `INSERT`) quando a coluna tem o teclado e o botão de atualizar na ponta. Embaixo vêm as abas numeradas (`1 Arquivos  2 Diffs  3 Trees  4 Git`). Pasta e branch não aparecem aqui nem na linha de status: ficam na faixa do project-glance, num lugar só. O nome técnico é `ide`: o Claude Code reserva o prefixo `claude-` para plugins da Anthropic.
 
 - `/sidebar` abre ou fecha a coluna; ela abre sozinha quando o terminal tem 144 colunas ou mais.
-- O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] alt+0 abre` acima do prompt traz a coluna de volta, com um clique ou `alt+0`, na mesma aba e com o mesmo cursor.
+- O `[-]` no canto do cabeçalho (ou `-` no CODE) recolhe a coluna: a doca fecha, a conversa fica com a largura toda, e uma linha `── claude-ide [+] ctrl+x 0 abre` acima do prompt traz a coluna de volta, com um clique ou `ctrl+x 0`, na mesma aba e com o mesmo cursor.
 - Clicar num arquivo (ou `e` com o cursor nele) abre o Helix (`hx`) num pane do herdr em zoom; ao sair, a tela original volta. Fora do herdr, abre no terminal padrão.
 - Arquivos e Diffs têm filtro (`f`): na pasta atual (sem descer às subpastas) e pelo caminho do diff. O filtro aparece no topo (`filtro: md ×`) e sai com o `×`, gravando vazio, trocando de pasta ou de aba.
 - A aba Trees lista, cria (`n`) e remove (`z`, duas vezes) worktrees. A principal não se remove.
@@ -30,20 +30,20 @@ O mod continua levando o tema do Omarchy ao Claude Code inteiro (`$.theme.set`),
 
 ## Teclado: NORMAL, CODE e INSERT
 
-- **NORMAL**: o teclado é do prompt. As letras vão para o texto, e a coluna só ouve os `alt+` abaixo.
+- **NORMAL**: o teclado é do prompt. As letras vão para o texto, e a coluna só ouve os `ctrl+x <dígito>` abaixo.
 - **CODE**: a coluna tem o teclado. As teclas soltas agem nela e não vão para o prompt. `esc` volta ao NORMAL.
 - **INSERT**: um campo da coluna tem o teclado (mensagem do commit, nova worktree, filtro). Nenhuma tecla do mapa age. Enter confirma e volta ao CODE; `esc` vai ao prompt sem perder o texto.
 
 O modo aparece na régua da coluna, na linha de status (`CODE · ide`, `INSERT · ide`; nada em NORMAL) e no chip da faixa do project-glance. Para isso, a coluna grava o modo em `$XDG_RUNTIME_DIR/claude-mods/<sessão>/ide.mode`.
 
-O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `alt+0 entrar · alt+1-4 abas`; em CODE, as da aba, depois as comuns, e `0 ajuda` na ponta.
+O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `ctrl+x 0 entrar · ctrl+x 1-4 abas`; em CODE, as da aba, depois as comuns, e `0 ajuda` na ponta.
 
 ### Pelo prompt (NORMAL)
 
 | Tecla | Faz |
 | --- | --- |
-| `alt+0` | abre a coluna, se fechada, e entra no CODE |
-| `alt+1` a `alt+4` | Arquivos, Diffs, Trees, Git. A aba escondida troca e continua em NORMAL; a aba já à mostra entra no CODE |
+| `ctrl+x 0` | abre a coluna, se fechada, e entra no CODE |
+| `ctrl+x 1` a `ctrl+x 4` | Arquivos, Diffs, Trees, Git. A aba escondida troca e continua em NORMAL; a aba já à mostra entra no CODE. Com o painel numa aba escondida da doca, ele vem à frente nessa aba, em CODE |
 
 ### No CODE
 
@@ -67,7 +67,9 @@ O rodapé tem uma linha só com as teclas que valem ali: em NORMAL, `alt+0 entra
 
 ## Atalhos
 
-Rode `scripts/install-keybindings.sh` na raiz do repositório. Ele junta os cinco `alt+` de `keybindings.example.json` (`alt+0` a `alt+4`) ao `~/.claude/keybindings.json` sem apagar os que já existem, e avisa sem sobrescrever se uma dessas teclas já faz outra coisa.
+Rode `scripts/install-keybindings.sh` na raiz do repositório. Ele junta os cinco `ctrl+x` de `keybindings.example.json` (`ctrl+x 0` a `ctrl+x 4`) ao `~/.claude/keybindings.json` sem apagar os que já existem, e avisa sem sobrescrever se uma dessas teclas já faz outra coisa.
+
+**Por que `ctrl+x` e não `alt+<dígito>`** (desde a 0.6.0 do spec e a 0.5.0 do ide): apps que envolvem o terminal, como o herdr-app, usam `alt+<dígito>` para trocar de espaço e capturam a tecla antes do Claude Code. Quem tinha os `alt+` antigos tira com `scripts/install-keybindings.sh --prune` e roda o script de novo para juntar os `ctrl+x`.
 
 **Mudança desde a 0.3.0**: as ações deixaram de ter `alt+` próprio e algumas letras mudaram (`m` gera a mensagem, `i` vai ao campo dela, `t` faz fetch, `z` aborta, `g` vai ao topo ou ao fim). Os atalhos antigos ficam sem efeito. Para tirá-los do seu `keybindings.json`, rode:
 
@@ -77,4 +79,4 @@ scripts/install-keybindings.sh ide --prune
 
 O script lista os pares que vão sair (só os que ainda apontam para a ação de antes), pergunta `s/N` (ou não pergunta, com `--yes`) e guarda uma cópia em `keybindings.json.bak`. Com o arquivo ausente, não faz nada; com JSON inválido ou só de leitura, para sem gravar.
 
-Para funcionar do prompt, cada `alt+` usa uma ação do Claude Code que só tem efeito em janelas dele, como o diff nativo. Com uma dessas janelas aberta, a tecla volta a fazer o papel original. Nenhum atalho ocupa um padrão do Claude Code nem os do claude-spec (`alt+5`–`7` e `alt+9`).
+Para funcionar do prompt, cada `ctrl+x <dígito>` usa uma ação do Claude Code que só tem efeito em janelas dele, como o diff nativo. Com uma dessas janelas aberta, a tecla volta a fazer o papel original. Nenhum atalho ocupa um padrão do Claude Code nem os do claude-spec (`ctrl+x 5`–`7` e `ctrl+x 9`).
