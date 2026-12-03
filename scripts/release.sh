@@ -34,6 +34,8 @@ manifest=$dir/.claude-plugin/plugin.json
 [ "$(git branch --show-current)" = main ] || { echo "Publique a partir do branch main." >&2; exit 1; }
 [ -n "$(git status --porcelain -- "$dir")" ] || { echo "Nada mudou em $dir: nada a publicar." >&2; exit 1; }
 
+"$root/scripts/check-ui-kit.sh" "$dir"
+
 echo "› validando $mod"
 claude plugin validate "$dir" > /dev/null || { claude plugin validate "$dir"; exit 1; }
 if compgen -G "$dir/tests/*.test.ts*" > /dev/null; then
