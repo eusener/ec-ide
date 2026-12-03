@@ -59,7 +59,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
   - suíte verde;
   - `grep -n "shape:" mods/ec-ide/hooks/repo.ts`, que deve mostrar `view` e `repo` com as tags que o `register.tsx` tinha na `main` (`git show main:mods/ec-ide/hooks/register.tsx | grep -n "shape:"`);
   - `grep -n "import" mods/ec-ide/hooks/repo.ts`, sem `mode`, `pane` nem `helix`.
-- [ ] 3.2 Atualizar a seção "Código" do README com `repo.ts`; verificar que o caminho existe
+- [x] 3.2 Atualizar a seção "Código" do README com `repo.ts`; verificar que o caminho existe
 
 ## 4. Modo e Helix
 
