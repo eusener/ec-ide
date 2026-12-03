@@ -18,7 +18,7 @@ claude plugin install ide --marketplace eusener/claude-mods
 
 Responda `y` para adicionar o marketplace e escolha o escopo `user` para valer em todos os projetos.
 
-Atalhos `ctrl+x 0` (entrar na coluna) e `ctrl+x 1`–`4` (abas): com o repositório clonado, rode o script, que junta os bindings ao `~/.claude/keybindings.json` sem apagar os existentes. Quem vem de uma versão anterior à 0.3.0 tira os atalhos antigos com `--prune`:
+Atalhos `ctrl+x 0` (entrar na coluna) e `ctrl+x 1`–`4` e `8` (abas): com o repositório clonado, rode o script, que junta os bindings ao `~/.claude/keybindings.json` sem apagar os existentes. Quem vem de uma versão anterior à 0.3.0 tira os atalhos antigos com `--prune`:
 
 ```
 scripts/install-keybindings.sh
@@ -29,7 +29,7 @@ O repositório é privado: a máquina precisa de uma credencial git para o githu
 
 ## Mods
 
-- [claude-ide](mods/ide/README.md): coluna lateral com arquivos, diffs, worktrees e git.
+- [claude-ide](mods/ide/README.md): coluna lateral com arquivos, diffs, worktrees, git e projeto (`/projeto`). Substitui o antigo project-glance: o `scripts/update.sh` o desinstala.
 
 <p>
   <img src="docs/screenshots/ide-code-files.png" alt="claude-ide, aba Arquivos" width="420">
