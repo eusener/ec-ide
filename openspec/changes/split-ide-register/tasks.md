@@ -121,7 +121,7 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 ## 9. Publicação
 
-- [ ] 9.1 Com aprovação da pessoa: se a `main` avançou, rebase do `split-register` sobre ela e suíte verde de novo. Depois, merge na `main` e `scripts/release.sh ec-ide patch -m "refactor(ec-ide): register.tsx dividido em módulos"` (0.8.1). Verificar com `claude plugin list`, que deve mostrar o ec-ide 0.8.1, e com `/reload-plugins` numa sessão, com o painel abrindo igual
+- [x] 9.1 Com aprovação da pessoa: se a `main` avançou, rebase do `split-register` sobre ela e suíte verde de novo. Depois, merge na `main` e `scripts/release.sh ec-ide patch -m "refactor(ec-ide): register.tsx dividido em módulos"` (0.8.1). Verificar com `claude plugin list`, que deve mostrar o ec-ide 0.8.1, e com `/reload-plugins` numa sessão, com o painel abrindo igual
 
 ## Workflow follow-up
 
