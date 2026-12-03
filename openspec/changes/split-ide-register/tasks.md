@@ -63,9 +63,9 @@ Cada tarefa que mexe em código termina com a suíte verde e um commit.
 
 ## 4. Modo e Helix
 
-- [ ] 4.1 Mover para `hooks/mode.ts`:
+- [x] 4.1 Mover para `hooks/mode.ts`:
   - `PLUGIN`, `PANE`, `TITLE`, `modeAtom`, `closedAtom`, `FIELDS` e `MODE_POLL_MS`;
-  - as variáveis `insertField`, `wasFocused`, `modeNow` e `modePath`, privadas, com `resetMode()`, `setInsertField()` e `currentInsertField()` exportados;
+  - as variáveis `insertField`, `wasFocused`, `modeNow` e `modePath`, privadas, com `startMode`, `endMode`, `beatMode`, `setInsertField`, `currentInsertField`, `readMode` e `readClosed` exportados;
   - `writeMode`, `setMode`, `syncMode`, `focusOn`, `focusField`, `openPane`, `showTab` e `closePane`.
 
   Corrigir os comentários que ainda citam o project-glance, no `writeMode` e no `StatusLine`. Verificar com:

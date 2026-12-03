@@ -3,13 +3,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type {
   Change,
-  Entry,
   ModeName,
-  Operation,
   Overview,
-  Repo,
   Tab,
-  View,
   Worktree,
 } from '../types'
 import { NEON_THEME, currentGeneration, loadTheme, lookOf } from './omarchy-theme.js'
@@ -18,6 +14,24 @@ import { drawProjectTab } from './project/tab.js'
 import { FILE_ICONS, ICON } from './icons.js'
 import { basename, dirname, firstLine, join, shellQuote } from './paths.js'
 import { readVersion } from './version.js'
+import {
+  MODE_POLL_MS,
+  PANE,
+  TITLE,
+  beatMode,
+  closePane,
+  currentInsertField,
+  endMode,
+  focusField,
+  focusOn,
+  openPane,
+  readClosed,
+  readMode,
+  setInsertField,
+  showTab,
+  startMode,
+  syncMode,
+} from './mode.js'
 import { PLUGIN, REFRESH_MS, busy, fail, patch, readRepo, readView, refresh } from './repo.js'
 import {
   MAX_BRANCHES,
@@ -37,17 +51,11 @@ import {
 import type { Ran } from './git.js'
 import * as ops from './git.js'
 import { ENTER_ACTION, ENTER_CHORD, OTHER_TABS, RUN_CHORDS, RUN_TABS, TABS, TAB_DIGITS, labelsOf } from './tabs.js'
-import { MODE_BEAT_MS, TONE, chip, modeDir, modeLabel, modeText, rule, tabLabel } from './ui-kit.js'
+import { MODE_BEAT_MS, TONE, chip, modeLabel, rule, tabLabel } from './ui-kit.js'
 import type { Seg } from './ui-kit.js'
 
 type Engine = EngineInterface
 
-const PANE = 'ec-ide'
-const TITLE = 'ec-ide'
-// NORMAL (the prompt has the keys), CODE (the pane has them), INSERT (a field has them).
-const modeAtom = atom({ plugin: 'ec-ide', key: 'mode' } as const, 'normal' as ModeName, { shape: 'mode-1' })
-// True after [-], `-` or the command closed the pane: a row above the prompt offers the way back.
-const closedAtom = atom({ plugin: 'ec-ide', key: 'closed' } as const, false, { shape: 'closed-1' })
 // What project/collect.ts last read of the project, for the Projeto tab and /ec-projeto.
 const overview = atom({ plugin: 'ec-ide', key: 'overview' } as const, null as Overview | null, {
   shape: 'overview-1',
@@ -154,106 +162,6 @@ const openHelix = async ($: Engine, root: string, path: string): Promise<void> =
   })
 }
 
-const openPane = async ($: Engine, isFocusAsked = false) => {
-  await $.ui.open({
-    id: PANE,
-    title: TITLE,
-    columns: 46,
-    backgroundColor: 'transparent',
-    ...(isFocusAsked ? { focus: true as const } : {}),
-  })
-  await update($, closedAtom, () => false)
-}
-
-/** A tab chord from a hidden dock tab: brings the pane forward on that tab, in CODE (only a focused open shows a hidden tab). */
-const showTab = async ($: Engine, tab: Tab): Promise<void> => {
-  await patch($, { tab })
-  await openPane($, true)
-  await syncMode($)
-}
-
-/**
- * Collapses the pane: closes the dock (the conversation takes the whole width)
- * and leaves the way back in one row above the prompt. Tab, cursor and filter stay in
- * the view, so the pane comes back as it was.
- */
-const closePane = async ($: Engine): Promise<void> => {
-  await $.ui.close({ id: PANE }).catch(() => undefined)
-  await update($, closedAtom, () => true)
-  await syncMode($)
-}
-
-/** Asks for the ring on one element; a refusal or a surface without one is a no. */
-const focusOn = async ($: Engine, key: string): Promise<boolean> => {
-  try {
-    return (await $.ui.focus({ requestId: PANE, key })).deny === undefined
-  } catch {
-    return false
-  }
-}
-
-// ── Mode (NORMAL / CODE / INSERT) ───────────────────────────────────────────
-// The fields whose ring means INSERT: keys go to the field, not the map.
-const FIELDS = new Set(['message', 'tree-new', 'filter'])
-// The field this pane last put the ring on; '' when the ring is on a button.
-// A plugin's own `$.ui.focus` raises no `ui.focus` hook to hear, so it is kept here.
-let insertField = ''
-// Whether the last look had the keyboard: leaving CODE is the change from true.
-let wasFocused = false
-let modeNow: ModeName = 'normal'
-let modePath: string | undefined
-// How often the pane's focus is looked at: esc raises no event to hear.
-const MODE_POLL_MS = 1000
-
-/** Publishes the mode where project-glance reads it (ui-kit). */
-const writeMode = async ($: Engine): Promise<void> => {
-  try {
-    modePath ??= `${modeDir(await $.env.get('XDG_RUNTIME_DIR'), await $.session.id())}/${PLUGIN}.mode`
-    await $.fs.write(modePath, modeText(modeNow, await $.clock.now()))
-  } catch {
-    // No session id or no folder: the chip in the band just doesn't show.
-  }
-}
-
-const setMode = async ($: Engine, mode: ModeName): Promise<void> => {
-  if (mode === modeNow) {
-    return
-  }
-  modeNow = mode
-  await update($, modeAtom, () => mode)
-  await writeMode($)
-}
-
-/**
- * Reads whether the pane holds the keyboard ($.ui.panes) and records the
- * mode: drawing may not write. Leaving CODE drops a pending second press,
- * the help and an open filter field.
- */
-const syncMode = async ($: Engine): Promise<void> => {
-  const panes = await $.ui.panes().catch(() => [])
-  const isFocused = panes.some(pane => pane.id === PANE && pane.isFocused)
-  const chosen = await readView($)
-
-  if (!isFocused) {
-    insertField = ''
-  }
-  if (wasFocused && !isFocused && (chosen.armed !== '' || chosen.help || chosen.isFiltering)) {
-    await patch($, { armed: '', help: false, isFiltering: false })
-  }
-  wasFocused = isFocused
-  await setMode($, !isFocused ? 'normal' : insertField !== '' ? 'insert' : 'code')
-}
-
-/** From the prompt or a key, the field's ring needs the pane's keys first. */
-const focusField = async ($: Engine, key: string): Promise<boolean> => {
-  insertField = FIELDS.has(key) ? key : ''
-  await openPane($, true)
-  const isMoved = await focusOn($, key)
-  await syncMode($)
-
-  return isMoved
-}
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -272,16 +180,9 @@ export const register: Register = on => {
     await patch($, { busy: '', armed: '', help: false, isFiltering: false })
     // A new session (or a reload) starts in NORMAL; out of it, the file is
     // renewed so a pane that died stops counting after a minute.
-    insertField = ''
-    modeNow = 'normal'
-    await update($, modeAtom, () => 'normal' as ModeName)
-    await writeMode($)
+    await startMode($)
     $.clock.every(MODE_POLL_MS, () => void syncMode($))
-    $.clock.every(MODE_BEAT_MS, () => {
-      if (modeNow !== 'normal') {
-        void writeMode($)
-      }
-    })
+    $.clock.every(MODE_BEAT_MS, () => void beatMode($))
     void refresh($)
     // An open pane keeps the background it was opened with: seat it anew.
     void (async () => {
@@ -296,9 +197,7 @@ export const register: Register = on => {
   })
 
   on('session.end', async ($, e, next) => {
-    // The API has no remove: NORMAL in the file reads as no chip.
-    modeNow = 'normal'
-    await writeMode($)
+    await endMode($)
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -308,7 +207,7 @@ export const register: Register = on => {
     const moved = await next(e)
 
     if (e.component === 'Pane' && e.requestId === PANE) {
-      insertField = e.element !== undefined && FIELDS.has(e.element) ? e.element : ''
+      setInsertField(e.element)
       await syncMode($)
     }
 
@@ -353,7 +252,7 @@ export const register: Register = on => {
   })
 
   // The status line shows only the mode: branch and clean/dirty live in the
-  // project-glance band, once.
+  // Projeto tab, once.
   // The band carries the chord that enters the pane when the pane cannot:
   // collapsed ([-] or -), one row with the way back; open, an unseen Button.
   // The status line takes no Button, and a closed or hidden pane draws none.
@@ -365,7 +264,7 @@ export const register: Register = on => {
 
     // Open but on a hidden tab of the dock, the pane draws no Button: this
     // unseen one keeps its chord alive. A drawn pane's Button wins over it.
-    if (!(await read($, closedAtom))) {
+    if (!(await readClosed($))) {
       return (
         <Box width={0} height={0} overflow="hidden">
           <Button key="enter-hidden" plain action={ENTER_ACTION} onPress={() => openPane($, true)}>
@@ -395,7 +294,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
-    const mode = await read($, modeAtom)
+    const mode = await readMode($)
     const beneath = await next(e)
 
     if (mode === 'normal') {
@@ -429,8 +328,8 @@ export const register: Register = on => {
     // Drawing only reads: syncMode records it, from the clock and the pane's own moves.
     const isFocused = e.props.isFocused === true
     // Read so that a move into or out of a field (syncMode) draws again.
-    await read($, modeAtom)
-    const mode: ModeName = !isFocused ? 'normal' : insertField !== '' ? 'insert' : 'code'
+    await readMode($)
+    const mode: ModeName = !isFocused ? 'normal' : currentInsertField() !== '' ? 'insert' : 'code'
     // In a field, letters belong to it: no key of the map is armed.
     // Keys are armed only in CODE: in NORMAL the prompt has the keyboard, and in
     // a field (INSERT) letters belong to it. An armed Button gets the engine's
@@ -455,7 +354,7 @@ export const register: Register = on => {
     }
     // Back on a button of the pane: the keys are the map's again (CODE).
     const backToCode = async (key: string) => {
-      insertField = ''
+      setInsertField('')
       await focusOn($, key)
       await syncMode($)
     }
