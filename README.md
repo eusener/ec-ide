@@ -87,3 +87,7 @@ claude plugin marketplace remove claude-mods
 ```
 
 Depois rode `/reload-plugins`. Os comandos passam a ser `/ec-sidebar` e `/ec-projeto`.
+
+## Licença
+
+Distribuído sob a [Apache License 2.0](LICENSE). Copyright 2026 Eusener Castilho. Veja também o [NOTICE](NOTICE).
