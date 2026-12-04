@@ -1,6 +1,10 @@
 {
   "name": "ec-ide",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Coluna lateral neon com abas de arquivos, diffs, worktrees e git (commit com mensagem automática), abrindo arquivos no Helix.",
+  "author": {
+    "name": "Eusener Castilho"
+  },
+  "license": "Apache-2.0",
   "types": "./types/index.d.ts"
 }
