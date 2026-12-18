@@ -1,5 +1,7 @@
 # ec-ide
 
+> **Obsoleto.** O `ec-ide` foi substituído pelo **ec-studio** ([eusener/ec-studio-claude](https://github.com/eusener/ec-studio-claude)), que junta o ec-ide e o ec-spec num painel só. Para migrar, clone o ec-studio-claude e rode `scripts/update.sh --migrate`: ele instala o ec-studio, desinstala o ec-ide e o ec-spec e ajusta os atalhos. Este repositório não recebe mais mudanças.
+
 Meus mods, um por pasta em `mods/`.
 
 ## Instalar
